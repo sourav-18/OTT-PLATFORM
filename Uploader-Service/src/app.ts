@@ -7,8 +7,9 @@ const app: Express = express();
 
 app.use(express.json({ limit: "1mb" }));
 app.use(cors());
+app.use(express.urlencoded({extended:true}))
 
-app.use("/api/v1/upload",uploadRoute);
+app.use("/api/v1/uploads",uploadRoute);
 
 export default app;
 
