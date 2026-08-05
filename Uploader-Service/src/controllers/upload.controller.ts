@@ -1,54 +1,119 @@
 import type { Request, Response } from "express";
-import type { ApiResponse } from "../utils/respose.util.js";
+import { getSuccessApiResponse, type ApiResponse } from "../core/ApiResponse.util.js";
 import fs from "fs";
+import path from "path";
+import os from "os"
 
-export const uploadVideo = (req: Request, res: Response) => {
+import busboy from "busboy";
+import { randomFillSync } from "crypto";
 
-    const file = fs.createWriteStream("./uploads/movie.mp4");
-    let full=0,notFull=0;
+import { S3Client, ListBucketsCommand, S3, PutObjectCommand, CreateMultipartUploadCommand, GetObjectCommand, UploadPartCommand } from "@aws-sdk/client-s3";
+import { Upload } from "@aws-sdk/lib-storage";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import Stream from "stream";
+import { s3Env } from "../utils/env.util.js";
+import type VideoSchema from "../db/mongo/video.db.js";
+import { VideoModel } from "../db/mongo/video.db.js";
 
-    req.on("data", chunk => {
-        const ok = file.write(chunk);
-        if (!ok) {
-            full++;
-          
-            req.pause();
+const s3 = new S3Client({
+    region: s3Env.S3_REGION,
+    endpoint: s3Env.S3_ENDPOINT,
+    credentials: {
+        accessKeyId: s3Env.S3_ACCESS_KEY_ID,
+        secretAccessKey: s3Env.S3_SECRET_ACCESS_KEY,
+    }
+})
 
-        }else{
-            notFull++;
+const bucket = s3Env.S3_BUCKET;
+
+
+const random = (() => {
+    const buf = Buffer.alloc(16);
+    return () => randomFillSync(buf).toString('hex');
+})();
+
+export const uploadVideo = async (req: Request, res: Response) => {
+    const bb = busboy({ headers: req.headers });
+
+    const uploads: Promise<any>[] = [];
+
+    bb.on("file", (name, file, info) => {
+        const upload = new Upload({
+            client: s3,
+            params: {
+                Bucket: "ott-platform",
+                Key: info.filename,
+                Body: file,
+            },
+        });
+
+        upload.on("httpUploadProgress", (progress) => {
+            const loaded = progress.loaded ?? 0;
+            const mb = loaded / (1024 * 1024);
+            console.log(mb.toFixed(2), "MB");
+        });
+
+        uploads.push(upload.done());
+    });
+
+    bb.on("close", async () => {
+        try {
+            await Promise.all(uploads);
+            res.status(200).send("Upload completed");
+        } catch (err) {
+            res.status(500).send("Upload failed");
         }
-
     });
 
-    file.on("drain", () => {
+    req.pipe(bb);
+};
 
-        req.resume();
+export const uploadStart = async (req: Request, res: Response) => {
+    try {
+        const fileInfo = req.body;
+        //what if same key(in s3)
+        const s3Res = await s3.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: "one-" + fileInfo.name }));
+        console.log(s3Res)
+        res.json({ uploadId: s3Res.UploadId, key: s3Res.Key })
+    } catch (error) {
+        console.log(error)
+    }
+}
 
-    });
+export const getPresignedUrl = async (req: Request, res: Response) => {
+    try {
+        const data = req.body;
+        const url = await getSignedUrl(s3, new UploadPartCommand({
+            Bucket: bucket,
+            Key: data.key,
+            UploadId: data.uploadId,
+            PartNumber: data.partNumber
+        }));
+        res.json({ url });
+    } catch (error) {
+        console.log(error)
+        res.status(500).send("Failed to generate presigned URL");
+    }
+}
 
-    req.on("end", () => {
+export const initiateUpload = async (req: Request, res: Response) => {
+    const s3Res = await s3.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: req.body.fileName })); //todo what if same key(in s3)
+    if (!s3Res.UploadId) {
+        return res.json("error");
+    }
 
-        file.end();
+    const videoData: VideoSchema = {
+        fileName: req.body.fileName,
+        fileType: req.body.fileType,
+        fileSize: req.body.fileSize,
+        s3UploadId: s3Res.UploadId,
+        uploadingStatus: 'Ideal'
+    }
 
-    });
+    const dbRes = await VideoModel.create(videoData);
 
-    file.on("finish", () => {
+    const ApiResponse = getSuccessApiResponse("Initiated Upload successfully", 201, dbRes);
 
-        res.send("Upload Completed");
-        console.log({notFull,full})
-    });
-
-    req.on("error", console.error);
-
-    file.on("error", console.error);
-
-    // const apiResponse: ApiResponse<null> = {
-    //     status: "success",
-    //     statusCode: 200,
-    //     message: 'successfully upload image',
-    //     data: null
-    // }
-
-    // res.status(200).json(apiResponse)
+    res.status(201).json(ApiResponse);
 
 }
