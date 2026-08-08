@@ -3,7 +3,7 @@ import type { ErrorRequestHandler, Express, NextFunction, Request, Response } fr
 import cors from "cors";
 import uploadRoute from "./routes/upload.route.js"
 import "./db/mongo/index.js";
-import { ApiError, InValidRoute } from "./core/ApiError.core.js";
+import { ApiError, InValidRouteError } from "./core/ApiError.core.js";
 
 const app: Express = express();
 
@@ -19,7 +19,7 @@ app.use((req, res, next) => {
 app.use("/api/v1/uploads", uploadRoute);
 
 app.use((req, res, next) => {
-    next(new InValidRoute())
+    next(new InValidRouteError())
 })
 
 

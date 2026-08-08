@@ -1,13 +1,20 @@
 import { model, Schema, type Types } from "mongoose";
 import mongoDbConn from "./index.js";
 
-export type UploadingStatus = 'Ideal' | 'Processing' | 'Pause' | 'Failed';
+
+export enum UploadingStatus {
+    Ideal = 'Ideal',
+    Processing = 'Processing',
+    Pause = 'Pause',
+    Failed = 'Failed'
+}
 
 export default interface VideoSchema {
     _id?: Types.ObjectId,
     fileName: string,
     fileType: string,
     fileSize: number,
+    s3FileKey: string,
     uploadingStatus: UploadingStatus,
     s3UploadId: string,
     createdAt?: Date;
@@ -29,14 +36,19 @@ const schema = new Schema<VideoSchema>({
     },
     uploadingStatus: {
         type: String,
+        enum: Object.values(UploadingStatus),
         required: true,
-        default: 'Ideal'
+        default: UploadingStatus.Ideal
+    },
+    s3FileKey: {
+        type: String,
+        required: true,
+        unique: true
     },
     s3UploadId: {
         type: String,
         required: true,
-        unique: true,
-        sparse: true
+        unique: true
     },
 }, { timestamps: true, versionKey: false })
 

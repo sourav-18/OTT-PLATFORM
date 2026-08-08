@@ -5,3 +5,9 @@ export const initiateUploadBody = Joi.object({
     fileType: Joi.string().required().trim().empty(),
     fileSize: Joi.number().required().positive(),
 })
+
+export const generatePresignedUrlBody = Joi.object({
+    uploadId: Joi.string().required().trim().empty(),
+    partNumber: Joi.number().required().positive(),
+})
+

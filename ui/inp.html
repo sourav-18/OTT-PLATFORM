@@ -1,401 +1,654 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dark · compact cards</title>
-  <!-- Tailwind via CDN + Inter font -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Font Awesome 6 (pro-like icons) -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-  <style>
-    /* subtle glass & premium touches – kept minimal */
-    .glass-panel {
-      background: rgba(16, 20, 26, 0.8);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.03);
-    }
-    .card-premium {
-      transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
-      box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.02);
-    }
-    .card-premium:hover {
-      transform: translateY(-4px);
-      border-color: rgba(120, 140, 255, 0.2);
-      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(140, 160, 255, 0.08);
-    }
-    .progress-fill-glow {
-      background: linear-gradient(90deg, #6c8cff, #a78bfa);
-      box-shadow: 0 0 12px rgba(108, 140, 255, 0.3);
-    }
-    .upload-btn-premium {
-      background: rgba(44, 54, 68, 0.5);
-      border: 1px solid rgba(255, 255, 255, 0.04);
-      transition: all 0.2s;
-    }
-    .upload-btn-premium:hover {
-      background: rgba(64, 78, 100, 0.7);
-      border-color: #6c8cff;
-    }
-    .badge-glow {
-      box-shadow: 0 0 20px rgba(108, 140, 255, 0.06);
-    }
-    .thumb-overlay {
-      background: radial-gradient(circle at 30% 40%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.5) 100%);
-    }
-    /* scrollbar small & sleek */
-    .scroll-premium::-webkit-scrollbar {
-      height: 4px;
-    }
-    .scroll-premium::-webkit-scrollbar-track {
-      background: #10151b;
-      border-radius: 20px;
-    }
-    .scroll-premium::-webkit-scrollbar-thumb {
-      background: #2f3a4a;
-      border-radius: 20px;
-    }
-    .scroll-premium::-webkit-scrollbar-thumb:hover {
-      background: #4f5f78;
-    }
-    body {
-      background: #070a0e;
-    }
-    /* tiny card adjustments */
-    .tiny-card {
-      min-width: 200px;
-      max-width: 220px;
-      padding: 0.75rem 0.75rem 0.9rem 0.75rem;
-      border-radius: 1.6rem;
-    }
-    .tiny-thumb {
-      border-radius: 1.2rem;
-      aspect-ratio: 16/9;
-    }
-    .tiny-title {
-      font-size: 0.75rem;
-      line-height: 1.2;
-    }
-    .tiny-size {
-      font-size: 0.6rem;
-    }
-    .tiny-btn {
-      font-size: 0.7rem;
-      padding: 0.25rem 1rem;
-      gap: 6px;
-    }
-    .tiny-progress {
-      height: 3px;
-    }
-    .tiny-label {
-      font-size: 0.55rem;
-      min-width: 28px;
-    }
-    .upload-zone-compact {
-      padding: 0.8rem 1.5rem;
-      border-radius: 2rem;
-    }
-    .icon-sm {
-      font-size: 1.2rem;
-    }
-  </style>
-</head>
-<body class="flex items-center justify-center min-h-screen p-3 md:p-5 font-sans antialiased">
-
-  <div class="w-full max-w-5xl glass-panel rounded-[2.5rem] p-4 md:p-6 shadow-2xl border border-white/5">
-    
-    <!-- header : compact & premium -->
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-          <i class="fas fa-film text-white text-sm"></i>
-        </div>
-        <div>
-          <h1 class="text-white text-lg md:text-xl font-light tracking-tight">Media<span class="font-medium text-indigo-300">·</span>vault</h1>
-          <p class="text-gray-500 text-[10px] tracking-wide flex items-center gap-1.5">
-            <i class="fas fa-circle text-[4px] text-indigo-400"></i>  premium
-          </p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 bg-white/5 px-4 py-1.5 rounded-full border border-white/5 badge-glow">
-        <i class="fas fa-cloud-upload-alt text-indigo-300 text-xs"></i>
-        <span class="text-gray-300 text-[11px] font-medium">ready</span>
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/60"></span>
-      </div>
-    </div>
-
-    <!-- upload zone – compact premium -->
-    <div id="uploadZone" class="relative rounded-2xl bg-[#131a22] border border-white/5 p-3 md:p-4 flex flex-wrap items-center justify-between gap-3 transition-all duration-300 hover:border-indigo-400/30 hover:bg-[#1a222c] cursor-default upload-zone-compact">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-300 text-base">
-          <i class="fas fa-video"></i>
-        </div>
-        <div>
-          <p class="text-gray-200 text-sm font-medium">Drop your video</p>
-          <p class="text-gray-500 text-[10px] flex items-center gap-1"><i class="fas fa-circle text-[3px] text-indigo-400"></i> MP4, MOV · 200MB</p>
-        </div>
-      </div>
-      <div class="relative">
-        <input type="file" id="fileInput" accept="video/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
-        <button id="fakeBrowseBtn" class="bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 px-5 py-2 rounded-full text-xs font-medium flex items-center gap-2 transition-all duration-200 hover:border-indigo-400/30">
-          <i class="fas fa-folder-open text-indigo-300 text-xs"></i> Browse
-        </button>
-      </div>
-      <div class="absolute -bottom-px left-6 right-6 h-px bg-gradient-to-r from-transparent via-indigo-500/20 to-transparent"></div>
-    </div>
-
-    <!-- horizontal video row – small cards -->
-    <div id="videoRow" class="flex flex-nowrap overflow-x-auto gap-3 pt-5 pb-2 px-0.5 scroll-premium">
-      <!-- empty state (compact) -->
-      <div id="emptyState" class="flex-1 min-w-[180px] text-center py-8 rounded-2xl border border-white/5 bg-white/5 backdrop-blur-sm">
-        <div class="w-12 h-12 rounded-full bg-indigo-500/10 mx-auto flex items-center justify-center text-indigo-300/50 text-2xl">
-          <i class="fas fa-arrow-up"></i>
-        </div>
-        <p class="text-gray-400 text-xs mt-2 font-light">Select a video</p>
-        <p class="text-gray-600 text-[10px]">compact card</p>
-      </div>
-    </div>
-
-    <!-- footer -->
-    <div class="flex flex-wrap items-center justify-end gap-5 mt-5 pt-3 border-t border-white/5 text-[10px] text-gray-500">
-      <span class="flex items-center gap-1.5"><i class="fas fa-circle text-[4px] text-indigo-400"></i> dark · premium</span>
-      <span class="flex items-center gap-1.5"><i class="far fa-hard-drive text-indigo-300/50"></i> 0 MB</span>
-      <span class="flex items-center gap-1.5"><i class="far fa-clock text-indigo-300/50"></i> live</span>
-    </div>
-  </div>
-
-  <script>
-    (function() {
-      const fileInput = document.getElementById('fileInput');
-      const videoRow = document.getElementById('videoRow');
-      const emptyState = document.getElementById('emptyState');
-      const fakeBrowse = document.getElementById('fakeBrowseBtn');
-      const uploadZone = document.getElementById('uploadZone');
-
-      let currentFile = null;
-      let currentCard = null;
-      let progressInterval = null;
-
-      function formatSize(bytes) {
-        if (!bytes) return '0 B';
-        const units = ['B', 'KB', 'MB', 'GB'];
-        let i = 0;
-        while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
-        return `${bytes.toFixed(1)} ${units[i]}`;
-      }
-
-      function buildTinyCard(file) {
-        if (currentCard) {
-          currentCard.remove();
-          currentCard = null;
-        }
-        if (emptyState && emptyState.parentNode === videoRow) {
-          emptyState.remove();
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Premium · Sidebar (Full Close)</title>
+    <!-- Tailwind via CDN + Inter font -->
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <!-- Font Awesome 6 (Pro-like icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        /* premium glass + animations */
+        .glass-panel {
+            background: rgba(14, 18, 24, 0.82);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.03);
         }
 
-        const card = document.createElement('div');
-        card.className = 'card-premium tiny-card flex-none bg-[#161e26] border border-white/5';
-
-        // thumbnail
-        const thumb = document.createElement('div');
-        thumb.className = 'relative tiny-thumb overflow-hidden bg-black/50 border border-white/5';
-        const video = document.createElement('video');
-        video.src = URL.createObjectURL(file);
-        video.muted = true;
-        video.preload = 'metadata';
-        video.className = 'w-full h-full object-cover';
-        const overlay = document.createElement('div');
-        overlay.className = 'absolute inset-0 thumb-overlay flex items-center justify-center';
-        const playIcon = document.createElement('div');
-        playIcon.className = 'w-8 h-8 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center text-white border border-white/10';
-        playIcon.innerHTML = '<i class="fas fa-play text-[10px] ml-0.5"></i>';
-        overlay.appendChild(playIcon);
-        thumb.appendChild(video);
-        thumb.appendChild(overlay);
-
-        // meta
-        const meta = document.createElement('div');
-        meta.className = 'mt-2 space-y-0.5';
-        const title = document.createElement('p');
-        title.className = 'tiny-title text-gray-200 font-medium truncate';
-        title.textContent = file.name.length > 20 ? file.name.slice(0, 18) + '…' : file.name;
-        const size = document.createElement('p');
-        size.className = 'tiny-size text-gray-400';
-        size.textContent = formatSize(file.size);
-
-        meta.appendChild(title);
-        meta.appendChild(size);
-
-        // actions row with upload & progress
-        const actions = document.createElement('div');
-        actions.className = 'flex items-center justify-between mt-2 gap-1.5';
-
-        const uploadBtn = document.createElement('button');
-        uploadBtn.className = 'upload-btn-premium tiny-btn text-gray-200 rounded-full font-medium flex items-center transition-all';
-        uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt text-indigo-300 text-[10px]"></i> Upload';
-
-        const progressWrap = document.createElement('div');
-        progressWrap.className = 'flex items-center gap-1.5 flex-1';
-        progressWrap.style.display = 'none';
-        const barBg = document.createElement('div');
-        barBg.className = 'flex-1 tiny-progress bg-gray-700/50 rounded-full overflow-hidden';
-        const barFill = document.createElement('div');
-        barFill.className = 'progress-fill-glow h-full w-0 rounded-full';
-        barBg.appendChild(barFill);
-        const label = document.createElement('span');
-        label.className = 'tiny-label text-gray-300 font-mono text-right';
-        label.textContent = '0%';
-        progressWrap.appendChild(barBg);
-        progressWrap.appendChild(label);
-
-        actions.appendChild(uploadBtn);
-        actions.appendChild(progressWrap);
-
-        card.appendChild(thumb);
-        card.appendChild(meta);
-        card.appendChild(actions);
-
-        // store refs
-        card._uploadBtn = uploadBtn;
-        card._progressWrap = progressWrap;
-        card._barFill = barFill;
-        card._label = label;
-        card._video = video;
-        card._playIcon = playIcon;
-
-        return card;
-      }
-
-      function handleFile(file) {
-        if (!file) return;
-        if (currentFile && currentFile.name === file.name && currentFile.size === file.size) return;
-
-        if (progressInterval) {
-          clearInterval(progressInterval);
-          progressInterval = null;
+        .sidebar-glass {
+            background: rgba(8, 12, 18, 0.96);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-right: 1px solid rgba(255, 255, 255, 0.04);
+            box-shadow: 8px 0 40px rgba(0, 0, 0, 0.7);
+            transition: transform 0.35s cubic-bezier(0.2, 0, 0, 1), width 0.35s cubic-bezier(0.2, 0, 0, 1);
+            width: 280px;
+            /* full open width */
+            overflow: hidden;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
         }
 
-        currentFile = file;
-        const newCard = buildTinyCard(file);
-        videoRow.prepend(newCard);
-        currentCard = newCard;
-
-        if (emptyState && emptyState.parentNode === videoRow) {
-          emptyState.remove();
+        /* FULLY CLOSED — width: 0, no icons visible */
+        .sidebar-glass.fully-closed {
+            width: 0 !important;
+            border-right: none;
+            box-shadow: none;
+            overflow: hidden;
         }
 
-        // reset progress
-        newCard._progressWrap.style.display = 'none';
-        newCard._barFill.style.width = '0%';
-        newCard._label.textContent = '0%';
+        .sidebar-glass.fully-closed * {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
 
-        // attach upload event
-        const btn = newCard._uploadBtn;
-        const newBtn = btn.cloneNode(true);
-        btn.parentNode.replaceChild(newBtn, btn);
-        newCard._uploadBtn = newBtn;
+        .sidebar-glass .nav-item {
+            transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+            border-radius: 14px;
+            padding: 0.65rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
 
-        newBtn.addEventListener('click', function(e) {
-          e.stopPropagation();
-          if (this._uploading) return;
-          const card = this.closest('.card-premium');
-          if (!card) return;
+        .sidebar-glass .nav-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.06);
+        }
 
-          const pw = card._progressWrap;
-          const fill = card._barFill;
-          const lbl = card._label;
+        .sidebar-glass .nav-item.active {
+            background: rgba(99, 102, 241, 0.12);
+            border-color: rgba(99, 102, 241, 0.25);
+            box-shadow: 0 0 24px rgba(99, 102, 241, 0.05);
+        }
 
-          pw.style.display = 'flex';
-          fill.style.width = '0%';
-          lbl.textContent = '0%';
-          this._uploading = true;
-          this.disabled = true;
-          this.innerHTML = '<i class="fas fa-spinner fa-pulse text-indigo-300 text-[10px]"></i>';
+        .sidebar-glass .nav-item.active i {
+            color: #818cf8;
+        }
 
-          let progress = 0;
-          if (progressInterval) clearInterval(progressInterval);
-          progressInterval = setInterval(() => {
-            const step = Math.floor(Math.random() * 10) + 5;
-            progress = Math.min(progress + step, 100);
-            fill.style.width = progress + '%';
-            lbl.textContent = progress + '%';
+        .sidebar-glass .nav-item.active span {
+            color: #eef2f6;
+        }
 
-            if (progress >= 100) {
-              clearInterval(progressInterval);
-              progressInterval = null;
-              this.innerHTML = '<i class="fas fa-check-circle text-emerald-400 text-[10px]"></i> Done';
-              this.disabled = false;
-              this._uploading = false;
-              setTimeout(() => {
-                if (this && this.parentNode) {
-                  this.innerHTML = '<i class="fas fa-cloud-upload-alt text-indigo-300 text-[10px]"></i> Upload';
-                  pw.style.display = 'none';
-                  fill.style.width = '0%';
-                  lbl.textContent = '0%';
-                  this._uploading = false;
-                }
-              }, 2200);
+        .sidebar-glass .nav-item i {
+            width: 1.25rem;
+            text-align: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .content-transition {
+            transition: margin-left 0.35s cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        .badge-glow {
+            box-shadow: 0 0 24px rgba(99, 102, 241, 0.08);
+        }
+
+        /* scrollbar */
+        .scroll-premium::-webkit-scrollbar {
+            width: 4px;
+        }
+        .scroll-premium::-webkit-scrollbar-track {
+            background: #0e121a;
+        }
+        .scroll-premium::-webkit-scrollbar-thumb {
+            background: #2b3444;
+            border-radius: 20px;
+        }
+        .scroll-premium::-webkit-scrollbar-thumb:hover {
+            background: #4b5a74;
+        }
+
+        body {
+            background: #06090e;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 1.6rem;
+            transition: all 0.2s;
+        }
+
+        .stat-card:hover {
+            background: rgba(255, 255, 255, 0.035);
+            border-color: rgba(255, 255, 255, 0.06);
+        }
+
+        .avatar-ring {
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        .toggle-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: all 0.2s;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            color: #b0c0d0;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(99, 102, 241, 0.3);
+            color: white;
+        }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            flex-shrink: 0;
+        }
+
+        .user-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1.25rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            flex-shrink: 0;
+        }
+
+        /* mobile overlay */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 40;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+
+        .overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ====== RESPONSIVE ====== */
+        @media (max-width: 1024px) {
+            .sidebar-glass {
+                transform: translateX(-100%);
+                width: 280px !important;
             }
-          }, 140);
-        });
 
-        fileInput.value = '';
-      }
+            .sidebar-glass.mobile-open {
+                transform: translateX(0);
+            }
 
-      // ---- event bindings ----
-      fakeBrowse.addEventListener('click', (e) => {
-        e.preventDefault();
-        fileInput.click();
-      });
+            /* on mobile, fully-closed means hidden */
+            .sidebar-glass.fully-closed {
+                transform: translateX(-100%) !important;
+                width: 280px !important;
+            }
 
-      fileInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (file) handleFile(file);
-        fileInput.value = '';
-      });
+            .sidebar-glass.fully-closed * {
+                opacity: 1 !important;
+                pointer-events: auto !important;
+            }
 
-      // drag & drop
-      uploadZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        uploadZone.classList.add('border-indigo-400/30', 'bg-[#1f2835]');
-      });
-      uploadZone.addEventListener('dragleave', () => {
-        uploadZone.classList.remove('border-indigo-400/30', 'bg-[#1f2835]');
-      });
-      uploadZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        uploadZone.classList.remove('border-indigo-400/30', 'bg-[#1f2835]');
-        const files = e.dataTransfer.files;
-        if (files.length > 0) {
-          const f = files[0];
-          if (f.type.startsWith('video/')) {
-            handleFile(f);
-          } else {
-            alert('Please drop a video file.');
-          }
+            #mainContent {
+                margin-left: 0 !important;
+            }
         }
-      });
 
-      // play/pause on thumbnail click (tiny)
-      videoRow.addEventListener('click', (e) => {
-        const thumb = e.target.closest('.relative.tiny-thumb');
-        if (!thumb) return;
-        const video = thumb.querySelector('video');
-        const icon = thumb.querySelector('.fa-play, .fa-pause')?.closest('div')?.querySelector('i');
-        if (video) {
-          if (video.paused) {
-            video.play().catch(() => {});
-            if (icon) icon.className = 'fas fa-pause text-[10px]';
-          } else {
-            video.pause();
-            if (icon) icon.className = 'fas fa-play text-[10px] ml-0.5';
-          }
+        /* desktop: when fully closed, margin-left = 0 */
+        @media (min-width: 1024px) {
+            .sidebar-glass.fully-closed~#mainContent {
+                margin-left: 0 !important;
+            }
         }
-      });
+    </style>
+</head>
+<body>
 
-      console.log('✨ Compact premium · small cards ready');
-    })();
-  </script>
+    <!-- overlay for mobile -->
+    <div id="overlay" class="overlay"></div>
+
+    <div class="flex min-h-screen">
+
+        <!-- ========== SIDEBAR ========== -->
+        <aside id="sidebar" class="sidebar-glass">
+
+            <!-- brand -->
+            <div class="brand-wrap shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 flex-shrink-0">
+                    <i class="fas fa-film text-white text-sm"></i>
+                </div>
+                <span class="text-white font-light text-lg tracking-tight whitespace-nowrap">Media<span class="font-medium text-indigo-300">·</span>hub</span>
+            </div>
+
+            <!-- navigation -->
+            <nav class="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto scroll-premium">
+                <a href="#" class="nav-item active">
+                    <i class="fas fa-th-large text-indigo-300"></i>
+                    <span class="text-gray-200 text-sm font-medium">Dashboard</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fas fa-video text-gray-400"></i>
+                    <span class="text-gray-400 text-sm font-medium">Uploads</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fas fa-chart-line text-gray-400"></i>
+                    <span class="text-gray-400 text-sm font-medium">Analytics</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fas fa-folder text-gray-400"></i>
+                    <span class="text-gray-400 text-sm font-medium">Library</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fas fa-cog text-gray-400"></i>
+                    <span class="text-gray-400 text-sm font-medium">Settings</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fas fa-question-circle text-gray-400"></i>
+                    <span class="text-gray-400 text-sm font-medium">Help</span>
+                </a>
+            </nav>
+
+            <!-- user -->
+            <div class="user-wrap shrink-0">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-400 to-purple-500 flex items-center justify-center text-white text-xs avatar-ring flex-shrink-0">
+                    <span>JD</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-gray-200 text-xs font-medium truncate">John Doe</p>
+                    <p class="text-gray-500 text-[10px] truncate">john@example.com</p>
+                </div>
+                <i class="fas fa-sign-out-alt text-gray-500 text-xs ml-auto"></i>
+            </div>
+        </aside>
+
+        <!-- ========== MAIN CONTENT ========== -->
+        <main id="mainContent" class="flex-1 min-h-screen ml-[280px] content-transition p-4 md:p-6 lg:p-8">
+
+            <!-- top bar -->
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-4">
+                    <!-- sidebar toggle -->
+                    <button id="sidebarToggle" class="toggle-btn">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div>
+                        <h2 class="text-white text-xl font-light tracking-tight">Dashboard</h2>
+                        <p class="text-gray-500 text-xs flex items-center gap-1.5">
+                            <i class="fas fa-circle text-[4px] text-indigo-400"></i> welcome back, premium
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="hidden md:flex items-center gap-2 bg-white/5 px-4 py-2 rounded-full border border-white/5 badge-glow">
+                        <i class="fas fa-cloud-upload-alt text-indigo-300 text-xs"></i>
+                        <span class="text-gray-300 text-[11px] font-medium">ready</span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400/60"></span>
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-[#1f2937] border border-white/5 flex items-center justify-center text-gray-300">
+                        <i class="far fa-bell text-sm"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- stats row -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
+                <div class="stat-card p-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-400 text-xs font-medium">Total videos</span>
+                        <i class="fas fa-video text-indigo-300/50 text-sm"></i>
+                    </div>
+                    <p class="text-white text-xl font-light mt-1">23</p>
+                    <span class="text-emerald-400 text-[10px] flex items-center gap-0.5"><i class="fas fa-arrow-up text-[8px]"></i> +12%</span>
+                </div>
+                <div class="stat-card p-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-400 text-xs font-medium">Storage</span>
+                        <i class="fas fa-hdd text-indigo-300/50 text-sm"></i>
+                    </div>
+                    <p class="text-white text-xl font-light mt-1">4.2 GB</p>
+                    <span class="text-gray-500 text-[10px]">of 10 GB</span>
+                </div>
+                <div class="stat-card p-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-400 text-xs font-medium">Views</span>
+                        <i class="fas fa-eye text-indigo-300/50 text-sm"></i>
+                    </div>
+                    <p class="text-white text-xl font-light mt-1">1.8k</p>
+                    <span class="text-emerald-400 text-[10px] flex items-center gap-0.5"><i class="fas fa-arrow-up text-[8px]"></i> +8%</span>
+                </div>
+                <div class="stat-card p-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-400 text-xs font-medium">Queue</span>
+                        <i class="fas fa-clock text-indigo-300/50 text-sm"></i>
+                    </div>
+                    <p class="text-white text-xl font-light mt-1">3</p>
+                    <span class="text-gray-500 text-[10px]">processing</span>
+                </div>
+            </div>
+
+            <!-- upload card -->
+            <div class="glass-panel rounded-3xl border border-white/5 p-5 md:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-300">
+                            <i class="fas fa-cloud-upload-alt text-lg"></i>
+                        </div>
+                        <div>
+                            <p class="text-gray-200 text-sm font-medium">Quick upload</p>
+                            <p class="text-gray-500 text-xs">drop a video or browse</p>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <input type="file" id="fileInput" accept="video/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" />
+                        <button class="bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 px-5 py-2.5 rounded-full text-sm font-medium flex items-center gap-3 transition-all hover:border-indigo-400/30">
+                            <i class="fas fa-folder-open text-indigo-300"></i> Browse
+                        </button>
+                    </div>
+                </div>
+
+                <!-- preview row -->
+                <div id="videoRow" class="flex flex-nowrap overflow-x-auto gap-3 pt-5 pb-1 scroll-premium">
+                    <div id="emptyState" class="flex-1 min-w-[140px] text-center py-6 rounded-2xl border border-white/5 bg-white/5">
+                        <div class="w-10 h-10 rounded-full bg-indigo-500/10 mx-auto flex items-center justify-center text-indigo-300/40 text-xl">
+                            <i class="fas fa-arrow-up"></i>
+                        </div>
+                        <p class="text-gray-500 text-xs mt-2">no video selected</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- footer -->
+            <div class="flex flex-wrap items-center justify-end gap-5 mt-6 pt-3 border-t border-white/5 text-[10px] text-gray-500">
+                <span class="flex items-center gap-1.5"><i class="fas fa-circle text-[4px] text-indigo-400"></i> premium</span>
+                <span class="flex items-center gap-1.5"><i class="far fa-hard-drive text-indigo-300/50"></i> 0 MB used</span>
+                <span class="flex items-center gap-1.5"><i class="far fa-clock text-indigo-300/50"></i> live</span>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        (function() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('mainContent');
+            const toggleBtn = document.getElementById('sidebarToggle');
+            const overlay = document.getElementById('overlay');
+
+            // state: sidebar is open by default on desktop
+            let isOpen = true;
+            let isMobile = window.innerWidth < 1024;
+
+            function updateSidebarState() {
+                isMobile = window.innerWidth < 1024;
+
+                if (isMobile) {
+                    // mobile: sidebar hidden by default, use 'mobile-open' class
+                    overlay.classList.remove('show');
+                    if (isOpen) {
+                        sidebar.classList.add('mobile-open');
+                        sidebar.classList.remove('fully-closed');
+                        overlay.classList.add('show');
+                    } else {
+                        sidebar.classList.remove('mobile-open');
+                        sidebar.classList.add('fully-closed');
+                        overlay.classList.remove('show');
+                    }
+                    mainContent.style.marginLeft = '0';
+                } else {
+                    // desktop: use 'fully-closed' for width:0
+                    sidebar.classList.remove('mobile-open');
+                    overlay.classList.remove('show');
+
+                    if (isOpen) {
+                        sidebar.classList.remove('fully-closed');
+                        mainContent.style.marginLeft = '280px';
+                    } else {
+                        sidebar.classList.add('fully-closed');
+                        mainContent.style.marginLeft = '0';
+                    }
+                }
+            }
+
+            function toggleSidebar() {
+                isOpen = !isOpen;
+                updateSidebarState();
+            }
+
+            // close sidebar on overlay click (mobile)
+            overlay.addEventListener('click', function() {
+                if (isMobile && isOpen) {
+                    isOpen = false;
+                    updateSidebarState();
+                }
+            });
+
+            toggleBtn.addEventListener('click', toggleSidebar);
+
+            // handle resize
+            let resizeTimer;
+            window.addEventListener('resize', function() {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    updateSidebarState();
+                }, 100);
+            });
+
+            // initial setup
+            updateSidebarState();
+
+            // ---------- VIDEO UPLOAD (small preview) ----------
+            const fileInput = document.getElementById('fileInput');
+            const videoRow = document.getElementById('videoRow');
+            const emptyState = document.getElementById('emptyState');
+
+            let currentCard = null;
+            let progressInterval = null;
+
+            function formatSize(bytes) {
+                if (!bytes) return '0 B';
+                const units = ['B', 'KB', 'MB', 'GB'];
+                let i = 0;
+                while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024;
+                    i++; }
+                return `${bytes.toFixed(1)} ${units[i]}`;
+            }
+
+            function buildSmallCard(file) {
+                if (currentCard) {
+                    currentCard.remove();
+                    currentCard = null;
+                }
+                if (emptyState && emptyState.parentNode === videoRow) {
+                    emptyState.remove();
+                }
+
+                const card = document.createElement('div');
+                card.className =
+                    'min-w-[180px] max-w-[200px] flex-none rounded-2xl p-3 bg-[#161e26] border border-white/5 transition-all hover:border-indigo-400/20';
+
+                const thumb = document.createElement('div');
+                thumb.className = 'relative rounded-xl overflow-hidden aspect-video bg-black/50 border border-white/5';
+                const video = document.createElement('video');
+                video.src = URL.createObjectURL(file);
+                video.muted = true;
+                video.preload = 'metadata';
+                video.className = 'w-full h-full object-cover';
+                const overlayEl = document.createElement('div');
+                overlayEl.className = 'absolute inset-0 flex items-center justify-center bg-black/20';
+                const playIcon = document.createElement('div');
+                playIcon.className =
+                    'w-7 h-7 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center text-white border border-white/10';
+                playIcon.innerHTML = '<i class="fas fa-play text-[8px] ml-0.5"></i>';
+                overlayEl.appendChild(playIcon);
+                thumb.appendChild(video);
+                thumb.appendChild(overlayEl);
+
+                const meta = document.createElement('div');
+                meta.className = 'mt-2 space-y-0.5';
+                const title = document.createElement('p');
+                title.className = 'text-gray-200 text-xs font-medium truncate';
+                title.textContent = file.name.length > 18 ? file.name.slice(0, 16) + '…' : file.name;
+                const size = document.createElement('p');
+                size.className = 'text-gray-500 text-[10px]';
+                size.textContent = formatSize(file.size);
+                meta.appendChild(title);
+                meta.appendChild(size);
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center justify-between mt-2 gap-1';
+
+                const uploadBtn = document.createElement('button');
+                uploadBtn.className =
+                    'bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 px-3 py-1.5 rounded-full text-[10px] font-medium flex items-center gap-1.5 transition-all hover:border-indigo-400/30';
+                uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt text-indigo-300 text-[9px]"></i> Upload';
+
+                const progressWrap = document.createElement('div');
+                progressWrap.className = 'flex items-center gap-1.5 flex-1';
+                progressWrap.style.display = 'none';
+                const barBg = document.createElement('div');
+                barBg.className = 'flex-1 h-1.5 bg-gray-700/50 rounded-full overflow-hidden';
+                const barFill = document.createElement('div');
+                barFill.className = 'bg-indigo-400 h-full w-0 rounded-full';
+                barBg.appendChild(barFill);
+                const label = document.createElement('span');
+                label.className = 'text-gray-300 text-[8px] font-mono w-7 text-right';
+                label.textContent = '0%';
+                progressWrap.appendChild(barBg);
+                progressWrap.appendChild(label);
+
+                actions.appendChild(uploadBtn);
+                actions.appendChild(progressWrap);
+
+                card.appendChild(thumb);
+                card.appendChild(meta);
+                card.appendChild(actions);
+
+                card._uploadBtn = uploadBtn;
+                card._progressWrap = progressWrap;
+                card._barFill = barFill;
+                card._label = label;
+                card._video = video;
+                card._playIcon = playIcon;
+
+                return card;
+            }
+
+            function handleFile(file) {
+                if (!file) return;
+                if (progressInterval) {
+                    clearInterval(progressInterval);
+                    progressInterval = null;
+                }
+
+                const newCard = buildSmallCard(file);
+                videoRow.prepend(newCard);
+                currentCard = newCard;
+
+                if (emptyState && emptyState.parentNode === videoRow) {
+                    emptyState.remove();
+                }
+
+                newCard._progressWrap.style.display = 'none';
+                newCard._barFill.style.width = '0%';
+                newCard._label.textContent = '0%';
+
+                const btn = newCard._uploadBtn;
+                const newBtn = btn.cloneNode(true);
+                btn.parentNode.replaceChild(newBtn, btn);
+                newCard._uploadBtn = newBtn;
+
+                newBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    if (this._uploading) return;
+                    const card = this.closest('.flex-none');
+                    if (!card) return;
+
+                    const pw = card._progressWrap;
+                    const fill = card._barFill;
+                    const lbl = card._label;
+
+                    pw.style.display = 'flex';
+                    fill.style.width = '0%';
+                    lbl.textContent = '0%';
+                    this._uploading = true;
+                    this.disabled = true;
+                    this.innerHTML = '<i class="fas fa-spinner fa-pulse text-indigo-300 text-[9px]"></i>';
+
+                    let progress = 0;
+                    if (progressInterval) clearInterval(progressInterval);
+                    progressInterval = setInterval(() => {
+                        const step = Math.floor(Math.random() * 10) + 5;
+                        progress = Math.min(progress + step, 100);
+                        fill.style.width = progress + '%';
+                        lbl.textContent = progress + '%';
+
+                        if (progress >= 100) {
+                            clearInterval(progressInterval);
+                            progressInterval = null;
+                            this.innerHTML = '<i class="fas fa-check-circle text-emerald-400 text-[9px]"></i> Done';
+                            this.disabled = false;
+                            this._uploading = false;
+                            setTimeout(() => {
+                                if (this && this.parentNode) {
+                                    this.innerHTML =
+                                        '<i class="fas fa-cloud-upload-alt text-indigo-300 text-[9px]"></i> Upload';
+                                    pw.style.display = 'none';
+                                    fill.style.width = '0%';
+                                    lbl.textContent = '0%';
+                                    this._uploading = false;
+                                }
+                            }, 2000);
+                        }
+                    }, 130);
+                });
+
+                fileInput.value = '';
+            }
+
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) handleFile(file);
+                fileInput.value = '';
+            });
+
+            videoRow.addEventListener('click', (e) => {
+                const thumb = e.target.closest('.relative.rounded-xl');
+                if (!thumb) return;
+                const video = thumb.querySelector('video');
+                const icon = thumb.querySelector('.fa-play, .fa-pause')?.closest('div')?.querySelector('i');
+                if (video) {
+                    if (video.paused) {
+                        video.play().catch(() => {});
+                        if (icon) icon.className = 'fas fa-pause text-[8px]';
+                    } else {
+                        video.pause();
+                        if (icon) icon.className = 'fas fa-play text-[8px] ml-0.5';
+                    }
+                }
+            });
+
+            console.log('✨ Premium · full close sidebar (no icons visible)');
+        })();
+    </script>
+
 </body>
 </html>

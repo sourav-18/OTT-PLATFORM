@@ -27,7 +27,10 @@ export class ApiError extends Error {
                 return this.getApiErrorResponse(err.message, 400);
             case ErrorType.INVALID_ROUTE:
                 return this.getApiErrorResponse(err.message, 404);
+            case ErrorType.INTERNAL:
+                return this.getApiErrorResponse(err.message, 500);
             default:
+                console.log(err)
                 return this.getApiErrorResponse('Internal server error', 500);
         }
     }
@@ -48,8 +51,14 @@ export class BadRequestError extends ApiError {
     }
 }
 
-export class InValidRoute extends ApiError {
+export class InValidRouteError extends ApiError {
     constructor(message = 'Invalid route') {
         super(ErrorType.INVALID_ROUTE, message);
+    }
+}
+
+export class InternalError extends ApiError {
+    constructor(message = 'Internal server error') {
+        super(ErrorType.INTERNAL, message);
     }
 }
