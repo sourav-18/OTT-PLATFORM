@@ -6,8 +6,16 @@ import {
     Play,
     CheckCircle,
     Loader2,
+    X,
 } from 'lucide-react';
+import { videoService } from '../services/videoService';
+import { AllState } from '../context/Context';
+import reducerAction from '../utils/reducerActionUtil';
+import { alertType, getAlertPayload } from '../utils/constantUtil';
 function VideoUploadComponent({ onVideoSelect, onUploadComplete }) {
+
+    const { dispatch } = AllState();
+
     const [selectedVideo, setSelectedVideo] = useState(null);
     const fileInputRef = useRef(null);
     const progressIntervalRef = useRef(null);
@@ -23,23 +31,19 @@ function VideoUploadComponent({ onVideoSelect, onUploadComplete }) {
         return `${bytes.toFixed(1)} ${units[i]}`;
     };
 
-    const generateId = () => {
-        return Math.random().toString(36).substring(2, 9);
-    };
-
     const handleFileSelect = (e) => {
+
         const file = e.target.files?.[0];
         if (file) {
             if (progressIntervalRef.current) {
                 clearInterval(progressIntervalRef.current);
                 progressIntervalRef.current = null;
             }
-
             const newVideo = {
-                id: generateId(),
                 file: file,
                 name: file.name,
                 size: file.size,
+                type: file.type,
                 progress: 0,
                 isUploading: false,
                 isDone: false,
@@ -94,6 +98,32 @@ function VideoUploadComponent({ onVideoSelect, onUploadComplete }) {
             }
         }, 130);
     };
+
+    const handleUploadV2 = async () => {
+        try {
+            if (!selectedVideo) return;
+            const fileDetails = {
+                fileName: selectedVideo.name,
+                fileSize: selectedVideo.size,
+                fileType: selectedVideo.type
+            }
+            const apiRes = await videoService.initiateUpload(fileDetails);
+            if (apiRes.status !== 'success') {
+                dispatch({ type: reducerAction.alertDetailsSet, payload: { message: apiRes.message, type: "error" } })
+                return;
+            }
+            console.log(apiRes.data.s3UploadId)
+        } catch (error) {
+            dispatch({
+                type: reducerAction.alertDetailsSet,
+                payload: getAlertPayload(error.response?.data?.message || error.message, alertType.error)
+            })
+        }
+    }
+
+    const handleFileClose = () => {
+        setSelectedVideo(null)
+    }
 
     // Cleanup interval on unmount
     useEffect(() => {
@@ -160,13 +190,21 @@ function VideoUploadComponent({ onVideoSelect, onUploadComplete }) {
                             </span>
                         </div>
                     ) : (
-                        <button
-                            onClick={handleUpload}
-                            className="bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 px-3 py-1.5 rounded-full text-[10px] font-medium flex items-center gap-1.5 transition-all hover:border-indigo-400/30"
-                        >
-                            <CloudUpload className="text-indigo-300" size={12} />
-                            Upload
-                        </button>
+                        <>
+                            <button
+                                onClick={handleUploadV2}
+                                className=" cursor-pointer bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 px-3 py-1.5 rounded-full text-[10px] font-medium flex items-center gap-1.5 transition-all hover:border-indigo-400/30"
+                            >
+                                <CloudUpload className="text-indigo-300" size={12} />
+                                Upload
+                            </button>
+                            <button
+                                onClick={handleFileClose}
+                                className="cursor-pointer bg-red-950 hover:bg-red-900 border border-white/10 text-gray-200 px-3 py-1.5 rounded-full text-[10px] font-medium flex items-center gap-1.5 transition-all hover:border-indigo-400/30"
+                            >
+                                <X className="text-indigo-300" size={12} />
+                            </button>
+                        </>
                     )}
                 </div>
             </div>
@@ -193,7 +231,7 @@ function VideoUploadComponent({ onVideoSelect, onUploadComplete }) {
                         onChange={handleFileSelect}
                         className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                     />
-                    <button className="bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 px-5 py-2.5 rounded-full text-sm font-medium flex items-center gap-3 transition-all hover:border-indigo-400/30">
+                    <button className="cursor-pointer bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 px-5 py-2.5 rounded-full text-sm font-medium flex items-center gap-3 transition-all hover:border-indigo-400/30">
                         <FolderOpen className="text-indigo-300" size={16} />
                         Browse
                     </button>

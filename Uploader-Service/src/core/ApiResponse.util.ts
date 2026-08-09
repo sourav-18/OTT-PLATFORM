@@ -11,7 +11,7 @@ export interface ApiResponse<T> {
 
 export function getSuccessApiResponse<T>(message: string, statusCode: number, data: T): ApiResponse<T> {
     return {
-        status: 'error',
+        status: 'success',
         statusCode: statusCode,
         message: message,
         data: data

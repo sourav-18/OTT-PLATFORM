@@ -19,7 +19,7 @@ import { Menu, Bell, CloudUpload } from 'lucide-react';
 
 function DashboardComponent() {
   // ---------- SIDEBAR STATE ----------
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
 
   // ---------- SIDEBAR LOGIC ----------
@@ -31,6 +31,7 @@ function DashboardComponent() {
   useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 1024);
+      setIsSidebarOpen(window.innerWidth > 1024);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
