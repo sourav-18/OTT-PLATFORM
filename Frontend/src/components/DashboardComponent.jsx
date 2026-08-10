@@ -16,11 +16,13 @@ const STATS_CHANGE = {
 };
 
 import { Menu, Bell, CloudUpload } from 'lucide-react';
+import ProcessingQueueListComponent from './ProcessingQueueListComponent';
 
 function DashboardComponent() {
   // ---------- SIDEBAR STATE ----------
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+  const [uploadFile, setUploadedFile] = useState(null);
 
   // ---------- SIDEBAR LOGIC ----------
   const toggleSidebar = useCallback(() => {
@@ -49,8 +51,8 @@ function DashboardComponent() {
     console.log('Video selected:', file.name);
   };
 
-  const handleUploadComplete = (file) => {
-    console.log('Upload complete:', file.name);
+  const handleUploaded = (file) => {
+    setUploadedFile(file)
   };
 
   const getMainContentMargin = () => {
@@ -112,7 +114,7 @@ function DashboardComponent() {
         {/* Video Upload */}
         <VideoUploadComponent
           onVideoSelect={handleVideoSelect}
-          onUploadComplete={handleUploadComplete}
+          onUploaded={handleUploaded}
         />
 
         {/* Footer */}
@@ -127,6 +129,7 @@ function DashboardComponent() {
             <span className="text-indigo-300/50">🕐</span> live
           </span>
         </div>
+        <ProcessingQueueListComponent uploadFile={uploadFile}/>
       </main>
 
       {/* ===== INLINE STYLES (same as before) ===== */}

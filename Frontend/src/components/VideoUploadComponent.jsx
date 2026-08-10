@@ -12,7 +12,8 @@ import { videoService } from '../services/videoService';
 import { AllState } from '../context/Context';
 import reducerAction from '../utils/reducerActionUtil';
 import { alertType, getAlertPayload } from '../utils/constantUtil';
-function VideoUploadComponent({ onVideoSelect, onUploadComplete }) {
+
+function VideoUploadComponent({ onVideoSelect, onUploaded }) {
 
     const { dispatch } = AllState();
 
@@ -31,7 +32,27 @@ function VideoUploadComponent({ onVideoSelect, onUploadComplete }) {
         return `${bytes.toFixed(1)} ${units[i]}`;
     };
 
-    const handleFileSelect = (e) => {
+    const getVideoDuration = (file) => {
+        return new Promise((resolve, reject) => {
+            const video = document.createElement("video");
+            video.preload = "metadata";
+
+            video.onloadedmetadata = () => {
+                const duration = video.duration;
+                URL.revokeObjectURL(video.src);
+                resolve(duration);
+            };
+
+            video.onerror = () => {
+                URL.revokeObjectURL(video.src);
+                reject(new Error("Could not read video duration"));
+            };
+
+            video.src = URL.createObjectURL(file);
+        });
+    };
+
+    const handleFileSelect = async (e) => {
 
         const file = e.target.files?.[0];
         if (file) {
@@ -39,13 +60,19 @@ function VideoUploadComponent({ onVideoSelect, onUploadComplete }) {
                 clearInterval(progressIntervalRef.current);
                 progressIntervalRef.current = null;
             }
+            const duration = await getVideoDuration(file);
+
+
+
             const newVideo = {
                 file: file,
                 name: file.name,
                 size: file.size,
                 type: file.type,
                 progress: 0,
+                duration: duration,
                 isUploading: false,
+                lastModified: file.lastModified,
                 isDone: false,
             };
 
@@ -57,62 +84,24 @@ function VideoUploadComponent({ onVideoSelect, onUploadComplete }) {
         }
     };
 
-    const handleUpload = () => {
-        if (!selectedVideo || selectedVideo.isUploading) return;
-
-        setSelectedVideo((prev) => {
-            if (!prev) return prev;
-            return { ...prev, isUploading: true, progress: 0, isDone: false };
-        });
-
-        let progress = 0;
-        if (progressIntervalRef.current) {
-            clearInterval(progressIntervalRef.current);
-        }
-
-        progressIntervalRef.current = setInterval(() => {
-            const step = Math.floor(Math.random() * 10) + 5;
-            progress = Math.min(progress + step, 100);
-
-            setSelectedVideo((prev) => {
-                if (!prev) return prev;
-                return { ...prev, progress };
-            });
-
-            if (progress >= 100) {
-                if (progressIntervalRef.current) {
-                    clearInterval(progressIntervalRef.current);
-                    progressIntervalRef.current = null;
-                }
-
-                setSelectedVideo((prev) => {
-                    if (!prev) return prev;
-                    return { ...prev, isUploading: false, isDone: true };
-                });
-
-                onUploadComplete?.(selectedVideo?.file);
-
-                setTimeout(() => {
-                    setSelectedVideo(null);
-                }, 2200);
-            }
-        }, 130);
-    };
-
     const handleUploadV2 = async () => {
         try {
             if (!selectedVideo) return;
             const fileDetails = {
                 fileName: selectedVideo.name,
                 fileSize: selectedVideo.size,
-                fileType: selectedVideo.type
+                fileType: selectedVideo.type,
+                duration: selectedVideo.duration,
+                lastModified: selectedVideo.lastModified
             }
             const apiRes = await videoService.initiateUpload(fileDetails);
             if (apiRes.status !== 'success') {
-                dispatch({ type: reducerAction.alertDetailsSet, payload: { message: apiRes.message, type: "error" } })
+                dispatch({ type: reducerAction.alertDetailsSet, payload: getAlertPayload(apiRes.message, alertType.error) })
                 return;
             }
-            console.log(apiRes.data.s3UploadId)
+            onUploaded?.(selectedVideo?.file);
+            dispatch({ type: reducerAction.alertDetailsSet, payload: getAlertPayload(apiRes.message, alertType.success) })
+            handleFileClose()
         } catch (error) {
             dispatch({
                 type: reducerAction.alertDetailsSet,
@@ -120,6 +109,131 @@ function VideoUploadComponent({ onVideoSelect, onUploadComplete }) {
             })
         }
     }
+    const CHUNK_SIZE = 5 * 1024 * 1024;
+    // uploadBtn.addEventListener("click", () => {
+
+    //     const file = fileInput.files[0];
+
+
+    //     const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+
+    //     for (let partNumber = 1; partNumber <= totalChunks; partNumber++) {
+
+    //         const start = (partNumber - 1) * CHUNK_SIZE;
+    //         const end = Math.min(start + CHUNK_SIZE, file.size);
+
+    //         const chunk = file.slice(start, end);
+
+    //         console.log({
+    //             partNumber,
+    //             start,
+    //             end,
+    //             size: chunk.size
+    //         });
+    //     }
+
+    //     // const chunkData = {
+    //     //     uploadId: "32767.707dd231-5074-43ae-9ca1-7b2fdc4b94f0",
+    //     //     key: "one-demo_video.mp4",
+    //     //     partNumber: 1
+    //     // }
+
+    //     // fetch('http://localhost:4001/api/v1/uploads/presigned-url', {
+    //     //     method: 'POST',
+    //     //     headers: {
+    //     //         'Content-Type': 'application/json'
+    //     //     },
+    //     //     body: JSON.stringify(chunkData)
+    //     // }).then(async (data) => {
+    //     //     data = await data.json();
+    //     //     console.log(data)
+    //     // })
+
+
+    //     // const start = 0;
+    //     // const end = Math.min(CHUNK_SIZE, file.size);
+
+    //     // const chunk = file.slice(start, end);
+    //     // const preSignedUrl = "https://ott-platform.h3s6.or6.idrivee2-75.com/one-demo_video.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=G6iE68yugl3JtEXHbW5d%2F20260805%2Fus-west-1%2Fs3%2Faws4_request&X-Amz-Date=20260805T130738Z&X-Amz-Expires=900&X-Amz-Signature=0d4bc135215acf40cf5e49303a00dce16a728bba66eae3057db1730b171e0a41&X-Amz-SignedHeaders=host&partNumber=1&uploadId=32767.707dd231-5074-43ae-9ca1-7b2fdc4b94f0&x-amz-checksum-crc32=AAAAAA%3D%3D&x-amz-sdk-checksum-algorithm=CRC32&x-id=UploadPart"
+    //     // fetch(preSignedUrl, {
+    //     //     method: "PUT",
+    //     //     body: chunk
+    //     // }).then(async (data) => {
+    //     //     // data = await data.json();
+    //     //     console.log(data)
+    //     // })
+    // });
+
+    const handleUploadV3 = async () => {
+        try {
+            if (!selectedVideo) return;
+
+            const file = selectedVideo.file;
+
+            const s3Details = [
+                { partNumber: 1, url: "https://ott-platform.h3s6.or6.idrivee2-75.com/video1.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=G6iE68yugl3JtEXHbW5d%2F20260810%2Fus-west-1%2Fs3%2Faws4_request&X-Amz-Date=20260810T122121Z&X-Amz-Expires=900&X-Amz-Signature=f0239bf8ebc015795dd5418265adb47740262d78d9386bd0492c38ac8924d393&X-Amz-SignedHeaders=host&partNumber=1&uploadId=32767.27bd1d50-7f04-4901-b233-eb8d0372c7be&x-amz-checksum-crc32=AAAAAA%3D%3D&x-amz-sdk-checksum-algorithm=CRC32&x-id=UploadPart" },
+                { partNumber: 2, url: 'https://ott-platform.h3s6.or6.idrivee2-75.com/video1.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=G6iE68yugl3JtEXHbW5d%2F20260810%2Fus-west-1%2Fs3%2Faws4_request&X-Amz-Date=20260810T122206Z&X-Amz-Expires=900&X-Amz-Signature=867400a9f5b16c8c82255cb3738fe0beb6c6c3904f2662ec2d658b3f3ea71edc&X-Amz-SignedHeaders=host&partNumber=2&uploadId=32767.27bd1d50-7f04-4901-b233-eb8d0372c7be&x-amz-checksum-crc32=AAAAAA%3D%3D&x-amz-sdk-checksum-algorithm=CRC32&x-id=UploadPart' }
+            ]
+
+            const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+
+            if (s3Details.length !== totalChunks) {
+                throw new Error("Number of presigned URLs does not match file chunks");
+            }
+
+            const uploadedParts = [];
+
+            for (let partNumber = 1; partNumber <= totalChunks; partNumber++) {
+                const start = (partNumber - 1) * CHUNK_SIZE;
+                const end = Math.min(start + CHUNK_SIZE, file.size);
+
+                const chunk = file.slice(start, end);
+
+                const part = s3Details.find(
+                    (item) => item.partNumber === partNumber
+                );
+
+                if (!part) {
+                    throw new Error(`Missing presigned URL for part ${partNumber}`);
+                }
+
+                console.log(
+                    `Uploading part ${partNumber}/${totalChunks}`,
+                    chunk.size
+                );
+
+                const response = await fetch(part.url, {
+                    method: "PUT",
+                    body: chunk,
+                });
+
+                if (!response.ok) {
+                    throw new Error(
+                        `Failed to upload part ${partNumber}: ${response.status}`
+                    );
+                }
+
+                const etag = response.headers.get("ETag");
+
+                uploadedParts.push({
+                    partNumber,
+                    etag,
+                });
+
+                console.log(`Part ${partNumber} uploaded`, etag);
+            }
+
+            console.log("All parts uploaded:", uploadedParts);
+
+            // Send uploadedParts to your backend
+            // so backend can complete the multipart upload.
+
+        } catch (error) {
+            console.error("Upload failed:", error);
+        }
+    };
+
+
 
     const handleFileClose = () => {
         setSelectedVideo(null)

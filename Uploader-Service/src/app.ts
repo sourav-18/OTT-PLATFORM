@@ -2,6 +2,7 @@ import express from "express";
 import type { ErrorRequestHandler, Express, NextFunction, Request, Response } from "express";
 import cors from "cors";
 import uploadRoute from "./routes/upload.route.js"
+import videoRouter from "./routes/video.route.js"
 import "./db/mongo/index.js";
 import { ApiError, InValidRouteError } from "./core/ApiError.core.js";
 
@@ -17,6 +18,7 @@ app.use((req, res, next) => {
 })
 
 app.use("/api/v1/uploads", uploadRoute);
+app.use("/api/v1/videos", videoRouter);
 
 app.use((req, res, next) => {
     next(new InValidRouteError())

@@ -21,11 +21,12 @@ export class ApiError extends Error {
         super(type)
     }
 
-    public static getResponse(err: any): ApiResponse<null>  {
+    public static getResponse(err: any): ApiResponse<null> {
         switch (err.type) {
             case ErrorType.BAD_REQUEST:
                 return this.getApiErrorResponse(err.message, 400);
             case ErrorType.INVALID_ROUTE:
+            case ErrorType.NOT_FOUND:
                 return this.getApiErrorResponse(err.message, 404);
             case ErrorType.INTERNAL:
                 return this.getApiErrorResponse(err.message, 500);
@@ -48,6 +49,12 @@ export class ApiError extends Error {
 export class BadRequestError extends ApiError {
     constructor(message = 'Bad Request') {
         super(ErrorType.BAD_REQUEST, message);
+    }
+}
+
+export class NotFoundError extends ApiError {
+    constructor(message = 'Not Found') {
+        super(ErrorType.NOT_FOUND, message);
     }
 }
 

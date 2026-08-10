@@ -4,7 +4,7 @@ import mongoDbConn from "./index.js";
 
 export enum UploadingStatus {
     Ideal = 'Ideal',
-    Processing = 'Processing',
+    Uploading = 'Uploading',
     Pause = 'Pause',
     Failed = 'Failed'
 }
@@ -16,6 +16,10 @@ export default interface VideoSchema {
     fileSize: number,
     s3FileKey: string,
     uploadingStatus: UploadingStatus,
+    duration: number,
+    s3TotalChunkCount: number,
+    lastModified: number,
+    fileHash: string,
     s3UploadId: string,
     createdAt?: Date;
     updatedAt?: Date;
@@ -39,6 +43,22 @@ const schema = new Schema<VideoSchema>({
         enum: Object.values(UploadingStatus),
         required: true,
         default: UploadingStatus.Ideal
+    },
+    duration: {
+        type: Number,
+        required: true
+    },
+    fileHash: {
+        type: String,
+        required: true
+    },
+    lastModified: {
+        type: Number,
+        required: true
+    },
+    s3TotalChunkCount: {
+        type: Number,
+        required: true
     },
     s3FileKey: {
         type: String,
