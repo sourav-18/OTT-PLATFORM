@@ -21,6 +21,7 @@ app.use("/api/v1/uploads", uploadRoute);
 app.use("/api/v1/videos", videoRouter);
 
 app.use((req, res, next) => {
+    console.log(req.originalUrl)
     next(new InValidRouteError())
 })
 

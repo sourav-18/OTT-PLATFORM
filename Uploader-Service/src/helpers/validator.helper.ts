@@ -9,7 +9,7 @@ export enum ValidationSource {
     PARAM = 'params',
 }
 
-const validator = (schema: Joi.Schema, source: ValidationSource = ValidationSource.BODY,) =>
+const validator = (schema: Joi.Schema, source: ValidationSource = ValidationSource.BODY) =>
     (req: Request, _res: Response, next: NextFunction): void => {
         const result = schema.validate(req[source]);
         if (!result.error) return next();

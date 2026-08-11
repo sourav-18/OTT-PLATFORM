@@ -10,7 +10,7 @@ export enum MultiPartUploadStatus {
 }
 
 export default interface MultipartUploadSchema {
-    _id?: Types.ObjectId,
+    _id?: string,
     uploadId: string,
     url: string,
     partNumber: number,

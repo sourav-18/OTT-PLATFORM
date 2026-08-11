@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { generatePresignedUrl, getPresignedUrlByPartNumberAndUploadId, initiateUpload } from "../controllers/upload.controller.js";
+import { addEtag, generatePresignedUrl, getPresignedUrlByPartNumberAndUploadId, initiateUpload } from "../controllers/upload.controller.js";
 import { upload } from "../middlewares/upload.middleware.js";
 import validator from "../helpers/validator.helper.js";
 import { generatePresignedUrlBody, initiateUploadBody } from "../validations/upload.validation.js";
@@ -7,7 +7,8 @@ import { generatePresignedUrlBody, initiateUploadBody } from "../validations/upl
 const router: Router = Router();
 
 router.post("/initiate", validator(initiateUploadBody), initiateUpload);
-router.post("/presigned-url",validator(generatePresignedUrlBody), generatePresignedUrl);
+router.post("/presigned-url", validator(generatePresignedUrlBody), generatePresignedUrl);
+router.patch("/multi-uploads/:id/:etag", addEtag);
 router.get("/presigned-url/:uploadId/:partNumber", getPresignedUrlByPartNumberAndUploadId); //todo validate params
 
 export default router;

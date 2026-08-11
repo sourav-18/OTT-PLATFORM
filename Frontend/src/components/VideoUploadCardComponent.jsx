@@ -32,6 +32,8 @@ const VideoUploadCardComponent = ({
     return `${size.toFixed(1)} ${units[unitIndex]}`;
   };
 
+
+
   // Format duration
   const formatDuration = (seconds) => {
     if (!seconds) return '00:00';

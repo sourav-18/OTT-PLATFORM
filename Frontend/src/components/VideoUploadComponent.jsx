@@ -101,7 +101,8 @@ function VideoUploadComponent({ onVideoSelect, onUploaded }) {
             }
             onUploaded?.(selectedVideo?.file);
             dispatch({ type: reducerAction.alertDetailsSet, payload: getAlertPayload(apiRes.message, alertType.success) })
-            handleFileClose()
+            handleFileClose();
+            uploadInS3(selectedVideo.file, apiRes.data);
         } catch (error) {
             dispatch({
                 type: reducerAction.alertDetailsSet,
@@ -109,7 +110,35 @@ function VideoUploadComponent({ onVideoSelect, onUploaded }) {
             })
         }
     }
-    const CHUNK_SIZE = 5 * 1024 * 1024;
+
+    async function uploadInS3(file, uploadDetails) {
+        try {
+            const CHUNK_SIZE = 5 * 1024 * 1024;
+            const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+
+            for (let partNumber = 1; partNumber <= totalChunks; partNumber++) {
+                const start = (partNumber - 1) * CHUNK_SIZE;
+                const end = Math.min(start + CHUNK_SIZE, file.size);
+
+                const chunk = file.slice(start, end);
+                const partDetails = {
+                    uploadId: uploadDetails.s3UploadId,
+                    partNumber: partNumber
+                }
+                const apiRes = await videoService.createPreSignedUrl(partDetails);
+                await fetch(apiRes.data.url, {
+                    method: "PUT",
+                    body: chunk
+                }).then(async (data) => {
+                    const etag = data.headers.get("ETag");
+                    videoService.addEtag(apiRes.data._id,etag);
+                })
+
+            }
+        } catch (error) {
+            console.log(error.response?.data?.message || error.message)
+        }
+    }
     // uploadBtn.addEventListener("click", () => {
 
     //     const file = fileInput.files[0];
