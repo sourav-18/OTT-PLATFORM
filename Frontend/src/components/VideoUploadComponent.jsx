@@ -131,7 +131,11 @@ function VideoUploadComponent({ onVideoSelect, onUploaded }) {
                     body: chunk
                 }).then(async (data) => {
                     const etag = data.headers.get("ETag");
-                    videoService.addEtag(apiRes.data._id,etag);
+                    await videoService.addEtag(apiRes.data._id,etag);
+                    if(partNumber===totalChunks){
+                      const completeApiRes=await videoService.completeUpload(uploadDetails.s3UploadId);
+                      console.log(completeApiRes)
+                    }
                 })
 
             }

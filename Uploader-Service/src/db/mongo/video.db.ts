@@ -6,11 +6,12 @@ export enum UploadingStatus {
     Ideal = 'Ideal',
     Uploading = 'Uploading',
     Pause = 'Pause',
+    Completed = 'Completed',
     Failed = 'Failed'
 }
 
 export default interface VideoSchema {
-    _id?: Types.ObjectId,
+    _id?: string,
     fileName: string,
     fileType: string,
     fileSize: number,

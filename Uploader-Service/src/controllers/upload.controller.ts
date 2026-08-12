@@ -31,7 +31,7 @@ const bucket = s3Env.S3_BUCKET;
 const S3_CHUNK_SIZE = 5 * 1024 * 1024;
 
 function getRandomKey(fileName: string): string {
-    return fileName.replace(/\s+/g, '_') + '_' + Date.now();
+    return Date.now() + '_' + fileName.replace(/\s+/g, '_');
 }
 
 function getFileHash(
@@ -74,7 +74,7 @@ export const initiateUpload = async (req: Request, res: Response) => {
 export const generatePresignedUrl = async (req: Request, res: Response) => {
     const uploadId = req.body.uploadId;
     const partNumber = req.body.partNumber;
-    console.log({ uploadId, partNumber })
+    // console.log({ uploadId, partNumber })
 
     const videoUploaderDetails = await VideoModel
         .findOne({ s3UploadId: uploadId, uploadingStatus: { $ne: UploadingStatus.Failed } })
@@ -137,23 +137,68 @@ export const addEtag = async (req: Request, res: Response) => {
     return res.status(200).json(getSuccessApiResponse("Etag add successfully", 200, null));
 }
 
+export const completedMultiPartUpload = async (req: Request, res: Response) => {
+    const uploadId = req.params.uploadId as string;
+    const videoDetails = await VideoModel.findOne({ s3UploadId: uploadId })
+        .select({ _id: 1, uploadingStatus: 1, s3TotalChunkCount: 1, s3FileKey: 1 });
+
+    if (videoDetails === null) {
+        throw new NotFoundError("UploadId not found");
+    }
+    if (videoDetails.uploadingStatus === UploadingStatus.Completed) {
+        throw new BadRequestError("Upload already completed");
+    }
+    const multipartDetails = await MultipartUploadModel
+        .find({ uploadId: uploadId, status: MultiPartUploadStatus.Completed })
+        .select({ partNumber: 1, etag: 1 });
+
+    if (videoDetails.s3TotalChunkCount !== multipartDetails.length) {
+        throw new BadRequestError("All file chunk not upload");
+    }
+
+    const partDetails = multipartDetails.map((item) => {
+        return {
+            PartNumber: item.partNumber,
+            Etag: item.etag
+        }
+    })
+
+    partDetails.sort((a, b) => a.PartNumber - b.PartNumber);
+
+    console.log(partDetails)
+
+    const s3Command = new CompleteMultipartUploadCommand({
+        Bucket: bucket,
+        Key: videoDetails.s3FileKey,
+        UploadId: uploadId,
+        MultipartUpload: {
+            Parts: partDetails
+        }
+    })
+
+    await s3.send(s3Command);
+    await VideoModel.updateOne({ s3UploadId: uploadId }, { $set: { uploadingStatus: UploadingStatus.Completed } });
+    return res.status(200).json(getSuccessApiResponse("Upload completed successfully", 200, null));
+}
 
 
 async function completedUpload() {
-    const part =
-        [{ PartNumber: 1, ETag: '"880effd6f5fec94fb7ec3e53627f77b6"' },
-        { PartNumber: 2, ETag: '"2b12b24bda8bdaf3fc739eb145ccce0f"' }]
+    console.log("enter")
+    const part = [
+        { PartNumber: 1, Etag: '"880effd6f5fec94fb7ec3e53627f77b6"' },
+        { PartNumber: 2, Etag: '"2b12b24bda8bdaf3fc739eb145ccce0f"' }
+    ]
 
     const command = new CompleteMultipartUploadCommand({
         Bucket: bucket,
-        Key: 'video1.mp4_1786461039094',
-        UploadId: '32767.1113ebbb-ef58-4c16-a848-f4264766d2e5',
+        Key: '1786533171701_video1.mp4',
+        UploadId: '32767.7850174d-9ad0-462c-89c3-5eeecd705701',
         MultipartUpload: {
             Parts: part
         }
     })
 
-    const result = await s3.send(command);
+    const result = await s3.send(command); // todo if getting error or other thing
     console.log(result)
 }
 
