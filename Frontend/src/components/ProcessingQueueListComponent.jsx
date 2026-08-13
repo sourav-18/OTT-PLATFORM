@@ -4,6 +4,7 @@ import { videoService } from "../services/videoService";
 import { alertType, getAlertPayload } from "../utils/constantUtil";
 import { AllState } from "../context/Context";
 import { FileVideo } from "lucide-react";
+import reducerAction from "../utils/reducerActionUtil";
 
 // {
 //     id: '6a79a7a3024710fd1bc5ac4d',
@@ -41,7 +42,10 @@ export default function ProcessingQueueListComponent({ uploadFile }) {
   }
 
   const handlePause = (videoId) => {
-    console.log('Pause video:', videoId);
+    // const videIndex = videos.findIndex((item) => item._id === videoId)
+    // videos[videIndex].uploadingStatus = "Pause";
+    // setVideos(videos)
+    // console.log('Pause video:', videoId);
   };
 
   const handleResume = (videoId) => {

@@ -21,6 +21,7 @@ function VideoUploadComponent({ onVideoSelect, onUploaded }) {
     const [selectedVideo, setSelectedVideo] = useState(null);
     const fileInputRef = useRef(null);
     const progressIntervalRef = useRef(null);
+    const [uploading, setUploading] = useState(null);
 
     const formatSize = (bytes) => {
         if (!bytes) return '0 B';
@@ -100,11 +101,14 @@ function VideoUploadComponent({ onVideoSelect, onUploaded }) {
                 dispatch({ type: reducerAction.alertDetailsSet, payload: getAlertPayload(apiRes.message, alertType.error) })
                 return;
             }
-            socket.emit("join-room", apiRes.data.s3UploadId);
+            const uploadId = apiRes.data.s3UploadId;
+            socket.emit("join-room", uploadId);
             onUploaded?.(selectedVideo?.file);
             dispatch({ type: reducerAction.alertDetailsSet, payload: getAlertPayload(apiRes.message, alertType.success) })
             handleFileClose();
-            uploadInS3(selectedVideo.file, apiRes.data);
+            const abortController = new AbortController();
+            dispatch({ type: reducerAction.uploadingFileAdd, payload: { uploadId: uploadId, abortController: abortController } })
+            uploadInS3(selectedVideo.file, apiRes.data, abortController);
         } catch (error) {
             const message = error.response?.data?.message || error.message;
             dispatch({
@@ -114,7 +118,7 @@ function VideoUploadComponent({ onVideoSelect, onUploaded }) {
         }
     }
 
-    async function uploadInS3(file, uploadDetails) {
+    async function uploadInS3(file, uploadDetails, abortController) {
         try {
             const CHUNK_SIZE = 5 * 1024 * 1024;
             const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
@@ -124,10 +128,11 @@ function VideoUploadComponent({ onVideoSelect, onUploaded }) {
                 const end = Math.min(start + CHUNK_SIZE, file.size);
 
                 const chunk = file.slice(start, end);
-                const apiRes = await videoService.getPresignedUrl(uploadDetails.s3UploadId,partNumber);
+                const apiRes = await videoService.getPresignedUrl(uploadDetails.s3UploadId, partNumber);
                 await fetch(apiRes.data.url, {
                     method: "PUT",
-                    body: chunk
+                    body: chunk,
+                    signal: abortController.signal
                 }).then(async (data) => {
                     const etag = data.headers.get("ETag");
                     await videoService.addEtag(apiRes.data.uploadId, partNumber, { etag: etag });

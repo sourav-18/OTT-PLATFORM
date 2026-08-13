@@ -1,11 +1,11 @@
-import { model, Schema, type Types } from "mongoose";
+import { Schema } from "mongoose";
 import mongoDbConn from "./index.js";
 
 
 export enum UploadingStatus {
     Ideal = 'Ideal',
     Uploading = 'Uploading',
-    Pause = 'Pause',
+    Pause = 'Paused',
     Completed = 'Completed',
     Failed = 'Failed'
 }

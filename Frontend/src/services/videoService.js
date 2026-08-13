@@ -9,6 +9,8 @@ export const videoService = {
         api.patch(`/uploads/${uploadId}/parts/${partNumber}`,body).then(res => res.data),
     completeUpload: (uploadId) =>
         api.post(`/uploads/${uploadId}/complete`).then(res => res.data),
+    statusUpdate: (uploadId,status) =>
+        api.patch(`/uploads/${uploadId}/status/${status}`).then(res => res.data),
     getVideos: () =>
         api.get('/videos').then(res => res.data),
 };

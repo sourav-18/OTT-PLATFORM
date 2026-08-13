@@ -1,5 +1,7 @@
 import Joi from "joi";
 import constantValidation from "./constant.validation.js";
+import { join } from "node:path";
+import { UploadingStatus } from "../db/mongo/video.db.js";
 
 export const initiateUploadBody = Joi.object({
     fileName: Joi.string().required().trim().empty(),
@@ -26,5 +28,10 @@ export const addEtagBody = Joi.object({
 
 export const completeUploadParams = Joi.object({
     uploadId: Joi.string().required().trim().empty()
+})
+
+export const uploadingStatusUpdateParams = Joi.object({
+    uploadId: Joi.string().required().trim().empty(),
+    status: Joi.valid(...Object.values(UploadingStatus)).required()
 })
 

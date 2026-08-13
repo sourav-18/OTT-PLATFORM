@@ -12,16 +12,18 @@ import {
 import { useState } from 'react';
 import { AllState } from '../context/Context';
 import { useEffect } from 'react';
+import { videoService } from '../services/videoService';
 
 const VideoUploadCardComponent = ({
-  video,
+  video: videoData,
   onPause,
   onResume,
   onCancel,
 }) => {
-  const { state: { socket } } = AllState();
+  const [video, setVideo] = useState(videoData);
+  const { state: { socket, uploadingFiles } } = AllState();
 
-  const [processValue, setProcessValue] = useState(Number(video.progress) || 0);
+  const [processValue, setProcessValue] = useState(Number(video.processValue) || 0);
 
   useEffect(() => {
     if (!socket) return;
@@ -132,13 +134,26 @@ const VideoUploadCardComponent = ({
   };
 
   // Pause
-  const handlePause = (videoId) => {
-    onPause?.(videoId);
+  const handlePause = async(uploadId) => {
+    console.log(uploadId);
+    const file = uploadingFiles.find((item) => item.uploadId === uploadId)
+    if (file) {
+      await videoService.statusUpdate(uploadId,"Paused");
+      file.abortController.abort();
+      setVideo(prev => ({
+        ...prev,
+        uploadingStatus: "Paused",
+      }));
+    }
   };
 
   // Resume
   const handleResume = (videoId) => {
-    onResume?.(videoId);
+    // onResume?.(videoId);
+    setVideo(prev => ({
+      ...prev,
+      uploadingStatus: "Uploading",
+    }));
   };
 
   // Cancel
@@ -272,7 +287,7 @@ const VideoUploadCardComponent = ({
             {isPausable(video.uploadingStatus) && (
               <button
                 type="button"
-                onClick={() => handlePause(video._id)}
+                onClick={() => handlePause(video.s3UploadId)}
                 className="
                       p-1.5
                       rounded-lg
@@ -280,6 +295,7 @@ const VideoUploadCardComponent = ({
                       transition-colors
                       text-gray-400
                       hover:text-white
+                      cursor-pointer
                     "
                 title="Pause"
                 aria-label={`Pause ${video.title || video.fileName || 'video'
@@ -301,6 +317,7 @@ const VideoUploadCardComponent = ({
                       transition-colors
                       text-gray-400
                       hover:text-white
+                      cursor-pointer
                     "
                 title="Resume"
                 aria-label={`Resume ${video.title || video.fileName || 'video'
@@ -322,6 +339,7 @@ const VideoUploadCardComponent = ({
                       transition-colors
                       text-gray-400
                       hover:text-red-400
+                      cursor-pointer
                     "
                 title="Cancel"
                 aria-label={`Cancel ${video.title || video.fileName || 'video'

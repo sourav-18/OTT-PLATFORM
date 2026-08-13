@@ -5,7 +5,8 @@ const allState = createContext();
 function Context({ children }) {
     const [state, dispatch] = useReducer(Reducer, {
         alertDetails: null,
-        socket:null
+        socket:null,
+        uploadingFiles:[],
     })
     return (
         <allState.Provider value={{ state, dispatch }}>

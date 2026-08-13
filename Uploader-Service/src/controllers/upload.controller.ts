@@ -163,6 +163,16 @@ export const completeUpload = async (req: Request, res: Response) => {
     return res.status(200).json(getSuccessApiResponse("Upload completed successfully", 200, null));
 }
 
+export const uploadingStatusUpdate = async (req: Request, res: Response) => {
+    const uploadId = req.params.uploadId as string;
+    const status = req.params.status;
+    const dbRes = await VideoModel.updateOne({ s3UploadId: uploadId }, { $set: { uploadingStatus: status } })
+    if (dbRes.matchedCount === 0) {
+        throw new NotFoundError("UploadId not found");
+    }
+    return res.status(200).json(getSuccessApiResponse("uploading status update successfully", 200, null));
+}
+
 async function sentProcessingData(uploadId: string, partNumber: number) {
     const videoDbRes = await VideoModel.findOne({ s3UploadId: uploadId }).select({ s3TotalChunkCount: 1 });
     if (videoDbRes === null) return;
