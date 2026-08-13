@@ -15,7 +15,8 @@ import { alertType, getAlertPayload } from '../utils/constantUtil';
 
 function VideoUploadComponent({ onVideoSelect, onUploaded }) {
 
-    const { dispatch } = AllState();
+    const {state:{socket}, dispatch } = AllState();
+
 
     const [selectedVideo, setSelectedVideo] = useState(null);
     const fileInputRef = useRef(null);
@@ -99,6 +100,7 @@ function VideoUploadComponent({ onVideoSelect, onUploaded }) {
                 dispatch({ type: reducerAction.alertDetailsSet, payload: getAlertPayload(apiRes.message, alertType.error) })
                 return;
             }
+            socket.emit("join-room", apiRes.data.s3UploadId);
             onUploaded?.(selectedVideo?.file);
             dispatch({ type: reducerAction.alertDetailsSet, payload: getAlertPayload(apiRes.message, alertType.success) })
             handleFileClose();

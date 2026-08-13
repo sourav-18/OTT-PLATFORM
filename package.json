@@ -1,6 +1,0 @@
-{
-	"dependencies": {
-		"@aws-sdk/s3-request-presigner": "^3.1102.0",
-		"dotenv": "^17.4.2"
-	}
-}

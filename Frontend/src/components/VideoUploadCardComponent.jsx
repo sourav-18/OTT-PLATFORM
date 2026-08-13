@@ -9,14 +9,31 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
+import { useState } from 'react';
+import { AllState } from '../context/Context';
+import { useEffect } from 'react';
 
 const VideoUploadCardComponent = ({
-  videos = [],
+  video,
   onPause,
   onResume,
   onCancel,
 }) => {
-  // Format file size
+  const { state: { socket } } = AllState();
+
+  const [processValue, setProcessValue] = useState(Number(video.progress) || 0);
+
+  useEffect(() => {
+    if (!socket) return;
+    socket.on("on::uploading:processing-value", (data) => {
+      if (data.error === false) {
+        if (data.data.uploadId === video.s3UploadId) {
+          setProcessValue(data.data.processValue)
+        }
+      }
+    })
+  }, [socket])
+
   const formatSize = (bytes) => {
     if (!bytes) return '0 B';
 
@@ -137,51 +154,26 @@ const VideoUploadCardComponent = ({
     ['Uploading',].includes(status);
 
   const isResumable = (status) => status === 'Paused';
+  const progressColor = getProgressColor(video.uploadingStatus);
+  //  ---------------------------------------------------------
+  const {
+    icon: StatusIcon,
+    color: statusColor,
+    label: statusLabel,
+    animate,
+  } = getStatusInfo(video.uploadingStatus);
+  const isCompleted = video.uploadingStatus === 'Completed';
+  const isError = video.uploadingStatus === 'error';
+  const isCancelled = video.uploadingStatus === 'cancelled';
 
-  // Empty state
-  if (videos.length === 0) {
-    return (
-      <div className="text-center py-8 rounded-2xl border border-white/5 bg-white/5">
-        <FileVideo
-          className="mx-auto text-gray-600"
-          size={40}
-        />
-
-        <p className="text-gray-400 text-sm mt-3">
-          No videos in processing queue
-        </p>
-      </div>
-    );
-  }
+  const showProgress =
+    !isCompleted && !isError && !isCancelled;
 
   return (
     <div className="space-y-3">
-      {videos.map((video) => {
-        const {
-          icon: StatusIcon,
-          color: statusColor,
-          label: statusLabel,
-          animate,
-        } = getStatusInfo(video.uploadingStatus);
-
-        const progressColor = getProgressColor(video.uploadingStatus);
-
-        const isCompleted = video.uploadingStatus === 'completed';
-        const isError = video.uploadingStatus === 'error';
-        const isCancelled = video.uploadingStatus === 'cancelled';
-
-        const showProgress =
-          !isCompleted && !isError && !isCancelled;
-
-        const progress = Math.min(
-          100,
-          Math.max(0, Number(video.progress) || 0)
-        );
-
-        return (
-          <div
-            key={video._id}
-            className={`
+      <div
+        key={video._id}
+        className={`
               bg-[#161e26]
               border border-white/5
               rounded-xl
@@ -192,96 +184,96 @@ const VideoUploadCardComponent = ({
               ${isCompleted ? 'border-emerald-500/20' : ''}
               ${isCancelled ? 'border-gray-500/20 opacity-60' : ''}
             `}
-          >
-            <div className="flex items-center gap-3">
+      >
+        <div className="flex items-center gap-3">
 
-              {/* Thumbnail */}
-              <div className="relative flex-shrink-0">
-                {video.thumbnail ? (
-                  <img
-                    src={video.thumbnail}
-                    alt={video.title || video.fileName || 'Video'}
-                    className="w-20 h-14 rounded-lg object-cover bg-black/50"
-                  />
-                ) : (
-                  <div className="w-20 h-14 rounded-lg bg-black/50 flex items-center justify-center">
-                    <FileVideo
-                      className="text-gray-600"
-                      size={20}
-                    />
-                  </div>
-                )}
-
-                {/* Duration */}
-                {video.duration != null && (
-                  <div className="absolute bottom-1 right-1 bg-black/70 text-white text-[9px] px-1.5 py-0.5 rounded">
-                    {formatDuration(video.duration)}
-                  </div>
-                )}
+          {/* Thumbnail */}
+          <div className="relative flex-shrink-0">
+            {video.thumbnail ? (
+              <img
+                src={video.thumbnail}
+                alt={video.title || video.fileName || 'Video'}
+                className="w-20 h-14 rounded-lg object-cover bg-black/50"
+              />
+            ) : (
+              <div className="w-20 h-14 rounded-lg bg-black/50 flex items-center justify-center">
+                <FileVideo
+                  className="text-gray-600"
+                  size={20}
+                />
               </div>
+            )}
 
-              {/* Video information */}
-              <div className="flex-1 min-w-0">
+            {/* Duration */}
+            {video.duration != null && (
+              <div className="absolute bottom-1 right-1 bg-black/70 text-white text-[9px] px-1.5 py-0.5 rounded">
+                {formatDuration(video.duration)}
+              </div>
+            )}
+          </div>
 
-                {/* Title + Status Icon */}
-                <div className="flex items-center gap-2">
-                  <p className="text-gray-200 text-sm font-medium truncate">
-                    {video.title ||
-                      video.fileName ||
-                      'Untitled'}
-                  </p>
-                </div>
+          {/* Video information */}
+          <div className="flex-1 min-w-0">
 
-                {/* Metadata */}
-                <div className="flex items-center gap-3 text-xs text-gray-500 mt-0.5">
+            {/* Title + Status Icon */}
+            <div className="flex items-center gap-2">
+              <p className="text-gray-200 text-sm font-medium truncate">
+                {video.title ||
+                  video.fileName ||
+                  'Untitled'}
+              </p>
+            </div>
 
-                  {/* Size */}
-                  <span className="flex items-center gap-1">
-                    <HardDrive size={12} />
-                    {formatSize(video.fileSize)}
-                  </span>
+            {/* Metadata */}
+            <div className="flex items-center gap-3 text-xs text-gray-500 mt-0.5">
 
-                  {/* File type */}
-                  {video.fileType && (
-                    <span className="flex items-center gap-1">
-                      <FileVideo size={12} />
-                      {video.fileType}
-                    </span>
-                  )}
+              {/* Size */}
+              <span className="flex items-center gap-1">
+                <HardDrive size={12} />
+                {formatSize(video.fileSize)}
+              </span>
 
-                  {/* Status */}
-                  <span className={statusColor}>
-                    {statusLabel}
-                  </span>
-                </div>
+              {/* File type */}
+              {video.fileType && (
+                <span className="flex items-center gap-1">
+                  <FileVideo size={12} />
+                  {video.fileType}
+                </span>
+              )}
 
-                {/* Progress */}
-                {showProgress && (
-                  <div className="mt-1.5 h-1 bg-white/5 rounded-full overflow-hidden">
-                    <div
-                      className={`
+              {/* Status */}
+              <span className={statusColor}>
+                {statusLabel}
+              </span>
+            </div>
+
+            {/* Progress */}
+            {showProgress && (
+              <div className="mt-1.5 h-1 bg-white/5 rounded-full overflow-hidden">
+                <div
+                  className={`
                         h-full
                         ${progressColor}
                         transition-[width]
                         duration-300
                       `}
-                      style={{
-                        width: `${progress}%`,
-                      }}
-                    />
-                  </div>
-                )}
+                  style={{
+                    width: `${processValue}%`,
+                  }}
+                />
               </div>
+            )}
+          </div>
 
-              {/* Actions */}
-              <div className="flex items-center gap-1 flex-shrink-0">
+          {/* Actions */}
+          <div className="flex items-center gap-1 flex-shrink-0">
 
-                {/* Pause */}
-                {isPausable(video.uploadingStatus) && (
-                  <button
-                    type="button"
-                    onClick={() => handlePause(video._id)}
-                    className="
+            {/* Pause */}
+            {isPausable(video.uploadingStatus) && (
+              <button
+                type="button"
+                onClick={() => handlePause(video._id)}
+                className="
                       p-1.5
                       rounded-lg
                       hover:bg-white/10
@@ -289,20 +281,20 @@ const VideoUploadCardComponent = ({
                       text-gray-400
                       hover:text-white
                     "
-                    title="Pause"
-                    aria-label={`Pause ${video.title || video.fileName || 'video'
-                      }`}
-                  >
-                    <Pause size={16} />
-                  </button>
-                )}
+                title="Pause"
+                aria-label={`Pause ${video.title || video.fileName || 'video'
+                  }`}
+              >
+                <Pause size={16} />
+              </button>
+            )}
 
-                {/* Resume */}
-                {isResumable(video.uploadingStatus) && (
-                  <button
-                    type="button"
-                    onClick={() => handleResume(video._id)}
-                    className="
+            {/* Resume */}
+            {isResumable(video.uploadingStatus) && (
+              <button
+                type="button"
+                onClick={() => handleResume(video._id)}
+                className="
                       p-1.5
                       rounded-lg
                       hover:bg-white/10
@@ -310,20 +302,20 @@ const VideoUploadCardComponent = ({
                       text-gray-400
                       hover:text-white
                     "
-                    title="Resume"
-                    aria-label={`Resume ${video.title || video.fileName || 'video'
-                      }`}
-                  >
-                    <Play size={16} />
-                  </button>
-                )}
+                title="Resume"
+                aria-label={`Resume ${video.title || video.fileName || 'video'
+                  }`}
+              >
+                <Play size={16} />
+              </button>
+            )}
 
-                {/* Cancel */}
-                {isCancellable(video.uploadingStatus) && (
-                  <button
-                    type="button"
-                    onClick={() => handleCancel(video._id)}
-                    className="
+            {/* Cancel */}
+            {isCancellable(video.uploadingStatus) && (
+              <button
+                type="button"
+                onClick={() => handleCancel(video._id)}
+                className="
                       p-1.5
                       rounded-lg
                       hover:bg-red-500/10
@@ -331,32 +323,30 @@ const VideoUploadCardComponent = ({
                       text-gray-400
                       hover:text-red-400
                     "
-                    title="Cancel"
-                    aria-label={`Cancel ${video.title || video.fileName || 'video'
-                      }`}
-                  >
-                    <X size={16} />
-                  </button>
-                )}
+                title="Cancel"
+                aria-label={`Cancel ${video.title || video.fileName || 'video'
+                  }`}
+              >
+                <X size={16} />
+              </button>
+            )}
 
-                {/* Completed */}
-                {isCompleted && (
-                  <div className="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-medium rounded-full">
-                    Done
-                  </div>
-                )}
-
-                {/* Error */}
-                {isError && (
-                  <div className="px-2 py-1 bg-red-500/10 text-red-400 text-[10px] font-medium rounded-full">
-                    Retry
-                  </div>
-                )}
+            {/* Completed */}
+            {isCompleted && (
+              <div className="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-medium rounded-full">
+                Done
               </div>
-            </div>
+            )}
+
+            {/* Error */}
+            {isError && (
+              <div className="px-2 py-1 bg-red-500/10 text-red-400 text-[10px] font-medium rounded-full">
+                Retry
+              </div>
+            )}
           </div>
-        );
-      })}
+        </div>
+      </div>
     </div>
   );
 };

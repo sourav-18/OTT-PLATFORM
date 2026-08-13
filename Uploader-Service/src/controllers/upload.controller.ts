@@ -1,22 +1,14 @@
 import type { Request, Response } from "express";
-import { getSuccessApiResponse, type ApiResponse } from "../core/ApiResponse.util.js";
-import fs from "fs";
-import path from "path";
-import os from "os"
-
-import busboy from "busboy";
-import crypto, { getHashes } from "crypto";
-
-import { S3Client, ListBucketsCommand, S3, PutObjectCommand, CreateMultipartUploadCommand, GetObjectCommand, UploadPartCommand, CompleteMultipartUpload$, CompleteMultipartUploadCommand, ListPartsCommand } from "@aws-sdk/client-s3";
-import { Upload } from "@aws-sdk/lib-storage";
+import { getSuccessApiResponse } from "../core/ApiResponse.util.js";
+import crypto from "crypto";
+import { S3Client, CreateMultipartUploadCommand, UploadPartCommand, CompleteMultipartUploadCommand, ListPartsCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import Stream from "stream";
 import { s3Env } from "../utils/env.util.js";
 import { UploadingStatus, VideoModel } from "../db/mongo/video.db.js";
 import { BadRequestError, InternalError, NotFoundError } from "../core/ApiError.core.js";
 import { MultipartUploadModel, MultiPartUploadStatus } from "../db/mongo/multipartUploads.js";
-import type MultipartUploadSchema from "../db/mongo/multipartUploads.js";
-import type { ObjectId } from "mongoose";
+import axiosApi from "../helpers/axios.helper.js";
+import { socketServerApi } from "../utils/s2s.util.js";
 
 const s3 = new S3Client({
     region: s3Env.S3_REGION,
@@ -27,7 +19,7 @@ const s3 = new S3Client({
     }
 })
 
-const bucket = s3Env.S3_BUCKET;
+const BUCKET = s3Env.S3_BUCKET;
 const S3_CHUNK_SIZE = 5 * 1024 * 1024;
 
 function getRandomKey(fileName: string): string {
@@ -49,7 +41,7 @@ function getFileHash(
 export const initiateUpload = async (req: Request, res: Response) => {
     const { fileName, fileType, fileSize, duration, lastModified } = req.body;
     const s3FileKey = getRandomKey(fileName);
-    const s3Res = await s3.send(new CreateMultipartUploadCommand({ Bucket: bucket, Key: s3FileKey }));
+    const s3Res = await s3.send(new CreateMultipartUploadCommand({ Bucket: BUCKET, Key: s3FileKey }));
     if (!s3Res.UploadId) {
         throw new InternalError("Something wrong can't crate uploadId please try letter");
     }
@@ -71,73 +63,65 @@ export const initiateUpload = async (req: Request, res: Response) => {
 
 }
 
-export const generatePresignedUrl = async (req: Request, res: Response) => {
-    const uploadId = req.body.uploadId;
-    const partNumber = req.body.partNumber;
-    // console.log({ uploadId, partNumber })
-
-    const videoUploaderDetails = await VideoModel
-        .findOne({ s3UploadId: uploadId, uploadingStatus: { $ne: UploadingStatus.Failed } })
-        .select({ s3FileKey: 1, s3TotalChunkCount: 1 });
-    if (videoUploaderDetails === null) {
-        throw new BadRequestError("Invalid UploadId");
-    }
-    if (partNumber > videoUploaderDetails.s3TotalChunkCount) {
-        throw new BadRequestError("Invalid PartNumber");
-    }
-    const isPartNumberAlreadyExist = await MultipartUploadModel.findOne({ uploadId: uploadId, partNumber: partNumber }).select({ _id: 1 });
-    if (isPartNumberAlreadyExist) {
-        throw new BadRequestError("PartNumber Already Exist");
-    }
-
-    const url = await getSignedUrl(s3, new UploadPartCommand({
-        Bucket: bucket,
-        Key: videoUploaderDetails.s3FileKey,
-        UploadId: uploadId,
-        PartNumber: partNumber
-    }));
-
-    const dbRes = await MultipartUploadModel.create({
-        uploadId: uploadId,
-        url: url,
-        partNumber: partNumber
-    })
-
-    return res.status(201).json(getSuccessApiResponse("Presigned url fetch successfully", 201, {
-        _id: dbRes._id,
-        url: url,
-        partNumber: partNumber
-    }))
-}
-
-export const getPresignedUrlByPartNumberAndUploadId = async (req: Request, res: Response) => {
+export const getPresignedUrl = async (req: Request, res: Response) => {
     const uploadId = req.params.uploadId as string;
     const partNumber = Number(req.params.partNumber);
 
-    const partNumberDetails = await MultipartUploadModel.findOne({ uploadId: uploadId, partNumber: partNumber }).select({ url: 1, partNumber: 1 });
-    if (partNumberDetails == null) {
-        throw new NotFoundError("PresignedUrl can't find");
+    const videoDbRes = await VideoModel
+        .findOne({ s3UploadId: uploadId, uploadingStatus: { $ne: UploadingStatus.Failed } })
+        .select({ s3FileKey: 1, s3TotalChunkCount: 1 });
+    if (videoDbRes === null) {
+        throw new BadRequestError("Invalid UploadId");
+    }
+    if (partNumber > videoDbRes.s3TotalChunkCount) {
+        throw new BadRequestError("Invalid PartNumber");
+    }
+    const existingPart = await MultipartUploadModel.findOne({ uploadId: uploadId, partNumber: partNumber }).select({ _id: 1, url: 1 });
+    let url = null;
+
+    if (existingPart) {
+        url = existingPart.url;
+    } else {
+        url = await getSignedUrl(s3, new UploadPartCommand({
+            Bucket: BUCKET,
+            Key: videoDbRes.s3FileKey,
+            UploadId: uploadId,
+            PartNumber: partNumber
+        }));
+
+        await MultipartUploadModel.create({
+            uploadId: uploadId,
+            url: url,
+            partNumber: partNumber
+        })
     }
 
     return res.status(200).json(getSuccessApiResponse("Presigned url fetch successfully", 200, {
-        url: partNumberDetails.url,
-        partNumber: partNumberDetails.partNumber
+        uploadId: uploadId,
+        url: url,
+        partNumber: partNumber
     }))
 }
 
-export const addEtag = async (req: Request, res: Response) => {
-    const etag = req.params.etag;
-    const id = req.params.id as string;
 
-    const dbRes = await MultipartUploadModel.updateOne({ _id: id, status: MultiPartUploadStatus.Uploading },
-        { $set: { etag: etag, status: MultiPartUploadStatus.Completed } });
+
+export const addEtag = async (req: Request, res: Response) => {
+    const uploadId = req.params.uploadId as string;
+    const partNumber = Number(req.params.partNumber);
+    const etag = req.body.etag;
+
+    const dbRes = await MultipartUploadModel
+        .updateOne({ uploadId: uploadId, partNumber: partNumber, status: MultiPartUploadStatus.Uploading },
+            { $set: { etag: etag, status: MultiPartUploadStatus.Completed } });
+
     if (dbRes.matchedCount === 0) {
         throw new NotFoundError("Multipart upload details not found");
     }
+    sentProcessingData(uploadId, partNumber);
     return res.status(200).json(getSuccessApiResponse("Etag add successfully", 200, null));
 }
 
-export const completedMultiPartUpload = async (req: Request, res: Response) => {
+export const completeUpload = async (req: Request, res: Response) => {
     const uploadId = req.params.uploadId as string;
     const videoDetails = await VideoModel.findOne({ s3UploadId: uploadId })
         .select({ _id: 1, uploadingStatus: 1, s3TotalChunkCount: 1, s3FileKey: 1 });
@@ -159,16 +143,14 @@ export const completedMultiPartUpload = async (req: Request, res: Response) => {
     const partDetails = multipartDetails.map((item) => {
         return {
             PartNumber: item.partNumber,
-            Etag: item.etag
+            ETag: item.etag
         }
     })
 
     partDetails.sort((a, b) => a.PartNumber - b.PartNumber);
 
-    console.log(partDetails)
-
     const s3Command = new CompleteMultipartUploadCommand({
-        Bucket: bucket,
+        Bucket: BUCKET,
         Key: videoDetails.s3FileKey,
         UploadId: uploadId,
         MultipartUpload: {
@@ -181,18 +163,23 @@ export const completedMultiPartUpload = async (req: Request, res: Response) => {
     return res.status(200).json(getSuccessApiResponse("Upload completed successfully", 200, null));
 }
 
+async function sentProcessingData(uploadId: string, partNumber: number) {
+    const videoDbRes = await VideoModel.findOne({ s3UploadId: uploadId }).select({ s3TotalChunkCount: 1 });
+    if (videoDbRes === null) return;
+    const processValue = Math.floor((partNumber / videoDbRes.s3TotalChunkCount) * 100);
+    axiosApi.get(`${socketServerApi.get.sendUploadProcessingValue}?uploadId=${uploadId}&processValue=${processValue}`);
+}
 
 async function completedUpload() {
-    console.log("enter")
     const part = [
-        { PartNumber: 1, Etag: '"880effd6f5fec94fb7ec3e53627f77b6"' },
-        { PartNumber: 2, Etag: '"2b12b24bda8bdaf3fc739eb145ccce0f"' }
+        { PartNumber: 1, ETag: '"880effd6f5fec94fb7ec3e53627f77b6"' },
+        { PartNumber: 2, ETag: '"2b12b24bda8bdaf3fc739eb145ccce0f"' }
     ]
 
     const command = new CompleteMultipartUploadCommand({
-        Bucket: bucket,
-        Key: '1786533171701_video1.mp4',
-        UploadId: '32767.7850174d-9ad0-462c-89c3-5eeecd705701',
+        Bucket: BUCKET,
+        Key: '1786581359591_video1.mp4',
+        UploadId: '32767.74b761e3-c2e0-4218-be19-d41477b1880d',
         MultipartUpload: {
             Parts: part
         }
@@ -202,16 +189,16 @@ async function completedUpload() {
     console.log(result)
 }
 
-completedUpload()
+// completedUpload()
 
 
 async function getUploadPart() {
 
     const result = await s3.send(
         new ListPartsCommand({
-            Bucket: bucket,
-            Key: "video1.mp4",
-            UploadId: "32767.27bd1d50-7f04-4901-b233-eb8d0372c7be",
+            Bucket: BUCKET,
+            Key: "1786581359591_video1.mp4",
+            UploadId: "32767.74b761e3-c2e0-4218-be19-d41477b1880d",
         })
     );
 
@@ -233,4 +220,22 @@ async function getUploadPart() {
 //     attempts: 1,
 //     totalRetryDelay: 0
 //   }
+// }
+
+//TODO NAME FIX
+// export const getPresignedUrlByPartNumberAndUploadId = async (req: Request, res: Response) => {
+//     const uploadId = req.params.uploadId as string;
+//     const partNumber = Number(req.params.partNumber);
+
+//     const partNumberDetails = await MultipartUploadModel
+//         .findOne({ uploadId: uploadId, partNumber: partNumber })
+//         .select({ url: 1, partNumber: 1 });
+//     if (partNumberDetails == null) {
+//         throw new NotFoundError("PresignedUrl can't find");
+//     }
+
+//     return res.status(200).json(getSuccessApiResponse("Presigned url fetch successfully", 200, {
+//         url: partNumberDetails.url,
+//         partNumber: partNumberDetails.partNumber
+//     }))
 // }

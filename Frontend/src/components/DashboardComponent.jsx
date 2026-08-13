@@ -129,7 +129,7 @@ function DashboardComponent() {
             <span className="text-indigo-300/50">🕐</span> live
           </span>
         </div>
-        <ProcessingQueueListComponent uploadFile={uploadFile}/>
+        <ProcessingQueueListComponent uploadFile={uploadFile} />
       </main>
 
       {/* ===== INLINE STYLES (same as before) ===== */}

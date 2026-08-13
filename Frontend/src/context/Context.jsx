@@ -4,7 +4,8 @@ const allState = createContext();
 
 function Context({ children }) {
     const [state, dispatch] = useReducer(Reducer, {
-        alertDetails: null
+        alertDetails: null,
+        socket:null
     })
     return (
         <allState.Provider value={{ state, dispatch }}>

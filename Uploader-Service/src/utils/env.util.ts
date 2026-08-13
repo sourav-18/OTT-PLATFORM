@@ -4,6 +4,10 @@ export const serverEnv = {
     SERVER_PORT: process.env.SERVER_PORT
 }
 
+export const s2sEnv={
+    SOCKET_SERVER_URL: process.env.SOCKET_SERVER_URL
+}
+
 export const s3Env = {
     S3_ENDPOINT: process.env.S3_ENDPOINT!,
     S3_REGION: process.env.S3_REGION!,
