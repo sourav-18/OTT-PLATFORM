@@ -32,6 +32,7 @@
     "@aws-sdk/client-s3": "^3.1102.0",
     "@aws-sdk/lib-storage": "^3.1102.0",
     "@aws-sdk/s3-request-presigner": "^3.1102.0",
+    "axios": "^1.19.0",
     "busboy": "^1.6.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",

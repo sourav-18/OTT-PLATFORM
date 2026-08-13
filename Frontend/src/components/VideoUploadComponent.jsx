@@ -15,7 +15,7 @@ import { alertType, getAlertPayload } from '../utils/constantUtil';
 
 function VideoUploadComponent({ onVideoSelect, onUploaded }) {
 
-    const {state:{socket}, dispatch } = AllState();
+    const { state: { socket }, dispatch } = AllState();
 
 
     const [selectedVideo, setSelectedVideo] = useState(null);
@@ -106,9 +106,10 @@ function VideoUploadComponent({ onVideoSelect, onUploaded }) {
             handleFileClose();
             uploadInS3(selectedVideo.file, apiRes.data);
         } catch (error) {
+            const message = error.response?.data?.message || error.message;
             dispatch({
                 type: reducerAction.alertDetailsSet,
-                payload: getAlertPayload(error.response?.data?.message || error.message, alertType.error)
+                payload: getAlertPayload(message, alertType.error)
             })
         }
     }
@@ -123,26 +124,23 @@ function VideoUploadComponent({ onVideoSelect, onUploaded }) {
                 const end = Math.min(start + CHUNK_SIZE, file.size);
 
                 const chunk = file.slice(start, end);
-                const partDetails = {
-                    uploadId: uploadDetails.s3UploadId,
-                    partNumber: partNumber
-                }
-                const apiRes = await videoService.createPreSignedUrl(partDetails);
+                const apiRes = await videoService.getPresignedUrl(uploadDetails.s3UploadId,partNumber);
                 await fetch(apiRes.data.url, {
                     method: "PUT",
                     body: chunk
                 }).then(async (data) => {
                     const etag = data.headers.get("ETag");
-                    await videoService.addEtag(apiRes.data._id,etag);
-                    if(partNumber===totalChunks){
-                      const completeApiRes=await videoService.completeUpload(uploadDetails.s3UploadId);
-                      console.log(completeApiRes)
+                    await videoService.addEtag(apiRes.data.uploadId, partNumber, { etag: etag });
+                    if (partNumber === totalChunks) {
+                        const completeApiRes = await videoService.completeUpload(uploadDetails.s3UploadId);
+                        console.log(completeApiRes)
                     }
                 })
 
             }
         } catch (error) {
-            console.log(error.response?.data?.message || error.message)
+            const message = error.response?.data?.message || error.message;
+            console.log(message)
         }
     }
     // uploadBtn.addEventListener("click", () => {

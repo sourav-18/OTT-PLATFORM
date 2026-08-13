@@ -5,8 +5,8 @@ const API_APP_ID = import.meta.env.VITE_API_APP_ID;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers:{
-    "app-id":API_APP_ID
+  headers: {
+    "app-id": API_APP_ID
   }
 });
 
@@ -30,5 +30,17 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+const get = (url) => {
+  return axios.get(url);
+}
+
+const post = (url, payload) => {
+  return axios.post(url, payload);
+}
+
+const put = (url, payload) => {
+  return axios.post(url, payload);
+}
 
 export default api;
